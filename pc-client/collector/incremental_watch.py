@@ -13,8 +13,9 @@ import time
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
-if str(BASE) not in sys.path:
-    sys.path.insert(0, str(BASE))
+for p in (BASE, BASE / "todo"):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
 import client
 import config as app_config
 import pc_log

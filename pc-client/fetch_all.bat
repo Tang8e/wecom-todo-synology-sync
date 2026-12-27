@@ -62,7 +62,8 @@ if %errorlevel% neq 0 exit /b 1
 echo.
 echo [4/4] Starting background daemon and todo window...
 powershell -NoProfile -Command "$p = Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'pythonw*' -and $_.CommandLine -like '*client.py*' }; if ($p) { Write-Host 'Daemon already running, skipped.' } else { Start-Process -FilePath '%PYW%' -ArgumentList 'client.py','--daemon' -WorkingDirectory '%~dp0' -WindowStyle Hidden }"
+powershell -NoProfile -Command "$p = Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'pythonw*' -and $_.CommandLine -like '*desktop_todo.py*' }; if ($p) { Write-Host 'Todo window already running, skipped.' } else { Start-Process -FilePath '%PYW%' -ArgumentList 'todo\desktop_todo.py' -WorkingDirectory '%~dp0' -WindowStyle Hidden }"
 
 echo.
 echo Done. 双击 stop_all.bat 可停止全部后台进程；需要重扫密钥请运行 fetch_all.bat --refresh-keys。
-pause
+exit /b 0

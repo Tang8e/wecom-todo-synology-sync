@@ -57,18 +57,6 @@ DONE_TEXT = "#78849a"
 HIGHLIGHT = "#e0a33a"
 LOW = "#ff6b6b"
 
-def _today() -> str:
-    return time.strftime("%Y-%m-%d")
-
-
-SAMPLE = {
-    "items": [
-        {"id": "demo-1", "text": "示例：明天下班前把课程表发给教务处", "source": "张三（单聊）", "time": "14:20", "date": _today(), "done": False},
-        {"id": "demo-2", "text": "示例：周五前交第三单元教学方案", "source": "一年级教研组", "time": "16:05", "date": _today(), "done": False},
-        {"id": "demo-3", "text": "示例：确认周四教研活动地点", "source": "一年级教研组", "time": "11:30", "date": _today(), "done": True},
-    ]
-}
-
 
 atomic_write_json = pc_db.write_json
 
@@ -121,8 +109,8 @@ def load_raw_items(path: Path | None = None) -> list:
     path = path or DATA_FILE
     data = pc_db.read_json(path, None)
     if data is None:
-        atomic_write_json(path, SAMPLE)
-        return normalize_items(SAMPLE)
+        atomic_write_json(path, {"items": []})
+        return []
     return normalize_items(data)
 
 
@@ -288,12 +276,14 @@ class TodoWindow:
         )
         self.title_lbl.pack(side="left", fill="x", expand=True)
 
+        # 右上角同步按钮隐藏：常驻显示「-」提示这是隐藏按钮，点击后收起整个浮窗（缩成侧边「待办」标签）；
+        # 点群晖状态同步完成时仍短暂显示 ✓ 提示，再恢复「-」
         self.sync_btn = tk.Label(
-            self.header, text="⟳", bg=HEADER, fg=ACCENT, font=self.font_title,
+            self.header, text="-", bg=HEADER, fg=MUTED, font=self.font_title,
             width=3, cursor="hand2"
         )
         self.sync_btn.pack(side="right", fill="y")
-        self.sync_btn.bind("<Button-1>", lambda e: self._manual_sync())
+        self.sync_btn.bind("<Button-1>", lambda e: self.hide())
 
         self.status_lbl = tk.Label(
             self.header, text="○ 未检测", bg=HEADER, fg=MUTED,
@@ -658,7 +648,7 @@ class TodoWindow:
         if self._sync_busy:
             return
         self._sync_busy = True
-        self.sync_btn.configure(text="…", fg=MUTED)
+        # 同步按钮保持隐藏，不显示「…」
 
         def work():
             err = ""
@@ -676,7 +666,7 @@ class TodoWindow:
         self._sync_busy = False
         if err:
             import tkinter.messagebox as msgbox
-            self.sync_btn.configure(text="⟳", fg=ACCENT)
+            self.sync_btn.configure(text="-", fg=MUTED)
             msgbox.showerror("手动同步失败", err)
             return
         self.sync_btn.configure(text="✓", fg=HIGHLIGHT)
@@ -693,7 +683,8 @@ class TodoWindow:
                     self._trigger_new_alert(len(new_ids), self._current_seq())
         except Exception as e:
             print("sync refresh error:", e, file=sys.stderr)
-        self.root.after(2000, lambda: self.sync_btn.configure(text="⟳", fg=ACCENT))
+        # 对号提示 2 秒后恢复「-」（与原同步按钮的恢复节奏一致）
+        self.root.after(2000, lambda: self.sync_btn.configure(text="-", fg=MUTED))
 
     def _persist_async(self):
         """后台写盘并更新签名，点击后立即返回，避免勾选时整表读写卡顿。"""

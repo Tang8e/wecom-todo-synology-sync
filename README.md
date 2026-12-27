@@ -29,6 +29,7 @@
 | New-todo alerts: PC flash + sound + hover-to-clear; Android persistent summary; cross-client seen state | 新待办提示：电脑端闪烁 + 提示音 + 悬停清除；手机端常驻汇总；任一端查看后两端同步清除 |
 | Android long-press menu (Edit / Calendar / Delete), system calendar sync, local-key balance display | 手机端长按弹出菜单（编辑 / 日历 / 删除），系统日历同步，本地 Key 查询余额 |
 | All three tiers use relational SQLite (no JSON text columns), WAL + cross-process locking | 三端全部关系化 SQLite（无 JSON 文本列），WAL + 跨进程锁 |
+| PC floating window: click `-` to collapse, click status to sync (`✓` feedback); startup/stop scripts auto-exit on success; no built-in sample data | 电脑端浮窗点 `-` 收起、点群晖状态同步（`✓` 提示）；启动/停止脚本正常自动退出；无内置示例数据 |
 | mTLS 1.2+, certificate SAN verification, SHA-256 fingerprint allowlist, rate limiting | mTLS 1.2+ 双向证书、SAN 主机名校验、SHA-256 指纹白名单、速率限制 |
 
 ---
