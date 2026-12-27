@@ -1,0 +1,143 @@
+# WeCom Todo · Synology Sync
+# 企业微信待办 · 群晖协同版
+
+[![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
+[![JDK](https://img.shields.io/badge/JDK-17-ED8B00?logo=openjdk&logoColor=white)](https://adoptium.net/)
+[![Gradle](https://img.shields.io/badge/Gradle-8.7-02303A?logo=gradle&logoColor=white)](https://gradle.org/)
+[![TLS](https://img.shields.io/badge/mTLS-TLS%201.2%2B-059669)](https://en.wikipedia.org/wiki/Mutual_authentication)
+[![SQLite](https://img.shields.io/badge/SQLite-Relational-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![DeepSeek](https://img.shields.io/badge/DeepSeek-deepseek--chat-4D6BFE)](https://api.deepseek.com/)
+
+> **EN** — A three-tier (PC / Android / Synology Docker) WeCom todo collaboration system: read-only local chat capture, DeepSeek-powered todo extraction, mTLS-encrypted sync, SSE real-time updates, and SQLite relational storage on every tier.
+>
+> **中文** — 电脑端 / 手机端 / 群晖 Docker 三端协同的企业微信待办系统：只读采集本地聊天记录，DeepSeek 提炼待办，mTLS 双向证书加密同步，SSE 即时推送，三端全部使用 SQLite 关系化存储。
+
+---
+
+## ✨ Features / 功能特性
+
+| English | 中文 |
+|---|---|
+| Three tabs: **Pending / Done / Deleted**, reversible check & restore, sorted by due time then capture time | **待办 / 已完成 / 已删除** 三页，勾选与删除可逆、可恢复，按完成时间降序、采集时间兜底排序 |
+| Edit todo text & completion time (date/time picker); display as `completion time + text` | 可编辑正文与完成时间（日期时间选择器），按「完成时间 事项」显示 |
+| `mk1` / `mc1` local markers, `@所有人` stripped anywhere, near-duplicate messages collapsed | 本地 `mk1` / `mc1` 标记，任意位置去除 `@所有人`，跨群近似正文按一条算 |
+| Online: server-side DeepSeek triage · Offline: local DeepSeek triage + auto backfill | 在线由群晖统一 DeepSeek 整理，离线本机整理并联网自动补传 |
+| Online mode + local-mode DeepSeek already-sent ledger, no duplicate calls on reconnect | 在线/离线双账本，重连或重启服务不会重复调用 DeepSeek |
+| Base date (YYYY-MM-DD) chosen on first run; content before it is never synced | 首次运行选择基准日（年月日），基准日之前内容不同步 |
+| SSE instant sync + heartbeat + zombie cleanup + daily backup + bounded retention | SSE 即时同步、心跳保活、僵尸连接清理、每日自动备份、上限裁剪回收 |
+| New-todo alerts: PC flash + sound + hover-to-clear; Android persistent summary; cross-client seen state | 新待办提示：电脑端闪烁 + 提示音 + 悬停清除；手机端常驻汇总；任一端查看后两端同步清除 |
+| Android long-press menu (Edit / Calendar / Delete), system calendar sync, local-key balance display | 手机端长按弹出菜单（编辑 / 日历 / 删除），系统日历同步，本地 Key 查询余额 |
+| All three tiers use relational SQLite (no JSON text columns), WAL + cross-process locking | 三端全部关系化 SQLite（无 JSON 文本列），WAL + 跨进程锁 |
+| mTLS 1.2+, certificate SAN verification, SHA-256 fingerprint allowlist, rate limiting | mTLS 1.2+ 双向证书、SAN 主机名校验、SHA-256 指纹白名单、速率限制 |
+
+---
+
+## 🖼️ Visuals / 图示
+
+### System Architecture / 系统架构
+![Architecture](docs/images/architecture.svg)
+
+### Sync Flow / 同步流程
+![Sync Flow](docs/images/dataflow.svg)
+
+### Relational SQLite Schema / 三端关系化表结构
+![SQLite Schema](docs/images/schema.svg)
+
+### 📸 Real Screenshots / 真实界面截图（已自动裁切与打码）
+
+**PC — Floating Window / 电脑端浮窗（三页待办 + 群晖在线）**
+![PC Floating Window](docs/images/screenshots/pc-floating-window.png)
+
+**PC — Collect & Sync Log / 电脑端采集与同步日志**
+![PC Startup Log](docs/images/screenshots/pc-startup-log.png)
+
+**Android — My Day / 手机端「我的一天」主页面**
+![Android Home](docs/images/screenshots/android-home.png)
+
+<table>
+  <tr>
+    <th width="50%">Android — Permissions &amp; Connection / 权限与群晖连接</th>
+    <th width="50%">Android — DeepSeek &amp; Identity / 整理与身份设置</th>
+  </tr>
+  <tr>
+    <td><img src="docs/images/screenshots/android-settings-connection.png" alt="Android Settings Connection"/></td>
+    <td><img src="docs/images/screenshots/android-settings-triage.png" alt="Android Settings Triage"/></td>
+  </tr>
+</table>
+
+> Sensitive fields (balance, personal identity, client ID, NAS domain, desktop clutter) are automatically cropped and redacted by [`docs/process_screenshots.py`](docs/process_screenshots.py). No real chat content is shown.
+> 余额、个人身份、客户端标识、群晖域名及桌面无关区域均由 [`docs/process_screenshots.py`](docs/process_screenshots.py) 自动裁切与打码，图中不含任何真实聊天内容。
+
+> Diagrams (architecture / flow / schema) are generated from actual project configuration and source code by [`docs/generate_images.py`](docs/generate_images.py).
+> 架构图、流程图与表结构图由 [`docs/generate_images.py`](docs/generate_images.py) 从项目真实配置与源码自动生成。
+
+---
+
+## 🚀 Quick Start / 快速开始
+
+### 1. Generate mTLS certificates / 生成双向证书
+```bash
+python server/tools/gen_certs.py --nas-ip <NAS_LAN_IP> --dns <YOUR_DOMAIN> --password "<STRONG_PASSWORD>" --force
+```
+Windows users can double-click `tools\一键生成证书.bat`.
+Windows 用户可直接双击 `tools\一键生成证书.bat`。
+
+### 2. Configure / 填写配置
+Set your own DeepSeek API key and NAS URL in:
+在以下三处填入自己的 DeepSeek API Key 与群晖地址：
+
+- `pc-client/config.json` → `api.api_key`, `server.base_url`
+- `android-client/android/app/src/main/assets/config.json` → `deepseek.api_key`, `server.base_url`
+- Server: environment variable `DEEPSEEK_API_KEY` / 服务端：环境变量 `DEEPSEEK_API_KEY`
+
+### 3. Deploy server / 部署服务端
+```bash
+cd /volume1/docker/wecom-todo
+docker compose up -d
+```
+Open **TCP 60443** on the NAS / 群晖放行 **TCP 60443**。
+
+### 4. Run clients / 启动两端
+- **PC**: double-click `pc-client\fetch_all.bat` (first run asks for base date; place upstream collector scripts in `pc-client/collector/tools/` first — see [`PLACE_TOOLS_HERE.md`](pc-client/collector/tools/PLACE_TOOLS_HERE.md)).
+- **Android**: copy `android-client/android/` to an **ASCII-only path**, run `gradle assembleDebug`, install the APK, and enter the P12 certificate password on first launch.
+
+- **电脑端**：双击 `pc-client\fetch_all.bat`（首次运行选择基准日；需先按 [`PLACE_TOOLS_HERE.md`](pc-client/collector/tools/PLACE_TOOLS_HERE.md) 放置上游采集脚本）。
+- **手机端**：将 `android-client/android/` 复制到**纯英文路径**，执行 `gradle assembleDebug`，安装 APK 后首次运行输入 P12 证书口令。
+
+---
+
+## 🧩 Requirements / 环境要求
+
+| Tier / 端 | Requirements / 要求 |
+|---|---|
+| Server / 服务端 | Synology Container Manager (DSM 7.x) / Docker Compose v2, `python:3.12-slim`, TCP 60443 |
+| PC / 电脑端 | Windows 10/11 + Administrator, Python 3.12+, `pycryptodome>=3.19,<4`, `zstandard>=0.22,<1`, WeCom desktop logged in |
+| Android / 手机端 | Android 8.0+ (minSdk 26 / targetSdk 34), JDK 17, Gradle 8.7, AGP 8.5.2, Kotlin 1.9.24, ASCII-only build path |
+| Common / 公共 | DeepSeek API key (`deepseek-chat`), TLS 1.2+, `openssl` with `PBE-SHA1-3DES` + `sha1` MAC |
+
+Full version tables: [`OPENSOURCE.md`](OPENSOURCE.md) §5 · 完整版本表：[`docs/USER_GUIDE_ZH.md`](docs/USER_GUIDE_ZH.md)「前置：环境与版本要求」
+
+---
+
+## 📁 Documentation / 文档导航
+
+- [中文完整部署与验收手册](docs/USER_GUIDE_ZH.md) — Full Chinese deployment, API, sync rules & troubleshooting guide
+- [Open-Source Notes (EN/中文)](OPENSOURCE.md) — Sanitization details, path mapping, upstream tool removal, versions
+- [Upstream Collector Tools (EN/中文)](pc-client/collector/tools/PLACE_TOOLS_HERE.md) — Minimal file list & compatibility config
+- [Diagram Generator](docs/generate_images.py) — Regenerate architecture / flow / schema SVGs from project source
+- [Screenshot Redactor](docs/process_screenshots.py) — Crop & redact real screenshots for publication
+
+---
+
+## 🔒 Open-Source Notice / 开源说明
+
+**EN** — This repository is a sanitized release: **no** private keys, certificates, API keys, WeCom database keys, decrypted chat databases, runtime SQLite databases, logs, compiled APKs, Docker images, or personal data. Upstream collector scripts (which declare no open-source license) are **not redistributed**; obtain them yourself per [`PLACE_TOOLS_HERE.md`](pc-client/collector/tools/PLACE_TOOLS_HERE.md). Set your own `LICENSE` before publishing if you wish to license your derivative work.
+
+**中文** — 本仓库为脱敏开源版：**不含**任何私钥、证书、API Key、企业微信密钥、解密聊天库、运行数据库、日志、APK、Docker 镜像或个人数据。上游采集脚本未声明开源许可证，**未随仓库分发**，请按 [`PLACE_TOOLS_HERE.md`](pc-client/collector/tools/PLACE_TOOLS_HERE.md) 自行获取。发布衍生作品前请自行添加合适的 `LICENSE`。
+
+## ⚠️ Disclaimer / 免责声明
+
+**EN** — For personal, authorized access to your own local data only. Do not use for unauthorized data access. The upstream decryption tools are provided by a third party without an explicit open-source license; evaluate compliance before use.
+
+**中文** — 仅用于个人合法授权访问自有本地数据，不得用于未授权的数据访问。上游解密工具由第三方提供且未声明开源许可证，使用前请自行评估合规风险。

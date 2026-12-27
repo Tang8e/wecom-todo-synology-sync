@@ -1,0 +1,54 @@
+{
+  "_comment": "【电脑端唯一用户配置文件】只需改本文件。在线时只采集聊天记录发往群晖；连不上群晖时用下方 api 段在本机调用 DeepSeek 整理。所有以 _ 开头的键都是说明，程序忽略。",
+  "identity": {
+    "name": "Your Name",
+    "role": "Class Teacher",
+    "school": "Your School",
+    "extra_rules": "班级简写识别：在学校通知、班级群消息中，数字班级简写（如「1.5」「1.5班」）应按实际年级班级理解，不是小数、分数、日期或金额；请结合用户自身身份与上下文判断，只保留需要用户本人处理的事项。"
+  },
+  "base_date": "2026-12-27",
+  "server": {
+    "_about": "【方案 a：群晖在线】连上群晖时只采集并发送原始聊天记录，由群晖端统一 DeepSeek 整理后分发；连不上时自动转方案 b 本机整理。证书由 server/tools/gen_certs.py 生成后复制到 certs/。",
+    "enabled": true,
+    "base_url": "https://your-nas.example.com:60443",
+    "client_id": "pc-client",
+    "cert_dir": "certs",
+    "ca_file": "ca.crt",
+    "cert_file": "pc-client.crt",
+    "key_file": "pc-client.key",
+    "connect_timeout": 2.5,
+    "timeout": 12
+  },
+  "collect": {
+    "_about": "【采集设置】只读本机企业微信本地数据库，不写回客户端、不自动发消息。auto 自动定位活跃账号目录。",
+    "wxwork_db_dir": "auto",
+    "wxwork_keys_file": "data/wxwork_keys.json",
+    "wxwork_decrypted_dir": "data/wxwork_decrypted",
+    "wxwork_export_dir": "data/wxwork_export",
+    "interval_min": 5,
+    "alert_sound": true,
+    "text_only": true,
+    "ignore_self_messages": true,
+    "self_sender_ids": [],
+    "self_names": []
+  },
+  "api": {
+    "_about": "【方案 b：离线本地整理】仅在连不上群晖时使用。api_key 支持直接填密钥或 ${DEEPSEEK_API_KEY} 环境变量；离线整理的待办带本地标记，待群晖恢复后原始记录会补传，服务端按标记检测「相同标记不合并」。",
+    "enabled": true,
+    "base_url": "https://api.deepseek.com/v1",
+    "api_key": "YOUR_DEEPSEEK_API_KEY",
+    "model": "deepseek-chat",
+    "temperature": 0.2,
+    "max_tokens": 800,
+    "timeout": 60,
+    "max_retries": 2,
+    "low_balance_threshold": 0.1,
+    "batch": {
+      "min_pending": 1,
+      "min_interval_min": 5,
+      "max_messages": 120,
+      "max_chars": 24000
+    },
+    "response_format_json_object": false
+  }
+}

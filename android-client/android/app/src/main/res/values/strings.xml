@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">企微待办·手机端</string>
+    <string name="a11y_label">企微屏幕文字采集</string>
+    <string name="a11y_desc">仅读取企业微信当前界面显示的文字并在本地计算标记；连接群晖时经双向证书加密上传采集记录，不修改客户端、不自动发消息。</string>
+    <string name="notify_label">企微通知采集</string>
+</resources>

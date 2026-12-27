@@ -1,0 +1,37 @@
+# 密钥与证书（包含私钥，绝不可提交）
+*.key
+*.p12
+*.pem
+*.crt
+pc-client/data/wxwork_keys.json
+server/config/clients.json
+
+# 企业微信解密数据库与运行数据
+pc-client/data/wxwork_decrypted/
+pc-client/data/wxwork_export/
+pc-client/state/*
+!pc-client/state/.gitkeep
+pc-client/log/*
+!pc-client/log/.gitkeep
+server/data/*
+!server/data/.gitkeep
+*.db
+*.db-wal
+*.db-shm
+
+# 日志与临时文件
+*.log
+*.tmp
+*.lock
+__pycache__/
+*.pyc
+
+# 构建产物与镜像包
+deploy/*.tar
+android-client/apk/*.apk
+android-client/android/.gradle/
+android-client/android/app/build/
+android-client/android/local.properties
+
+# 个人说明（含本机部署信息）
+AI修改说明.md

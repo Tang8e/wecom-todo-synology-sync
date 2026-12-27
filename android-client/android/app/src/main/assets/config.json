@@ -1,0 +1,31 @@
+{
+  "_about": "手机端内置配置（随 APK 打包）。请填入自己的 DeepSeek API Key 与群晖地址后再编译；不要把含 Key 的 APK 或本文件外发。也可在 App 设置页填写覆盖值（保存在本机 SharedPreferences）。",
+  "deepseek": {
+    "api_key": "YOUR_DEEPSEEK_API_KEY",
+    "base_url": "https://api.deepseek.com/v1",
+    "model": "deepseek-chat",
+    "temperature": 0.2,
+    "max_tokens": 600
+  },
+  "identity": {
+    "role_line": "Your School、Your Name、Class Teacher",
+    "extra_rules": "班级简写识别：在学校通知、班级群消息中，数字班级简写（如「1.5」「1.5班」）应按实际年级班级理解，不是小数、分数、日期或金额；请结合用户自身身份与上下文判断，只保留需要用户本人处理的事项。"
+  },
+  "server": {
+    "enabled": true,
+    "base_url": "https://your-nas.example.com:60443",
+    "client_id": "phone-client",
+    "ca_pem_asset": "ca.crt",
+    "p12_asset": "phone-client.p12",
+    "p12_password": "",
+    "connect_timeout_ms": 3000,
+    "read_timeout_ms": 8000,
+    "sync_interval_min": 5
+  },
+  "batch": {
+    "auto_triage": true,
+    "min_pending": 3,
+    "min_interval_min": 5,
+    "max_messages": 40
+  }
+}

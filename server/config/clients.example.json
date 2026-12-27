@@ -1,0 +1,5 @@
+{
+  "_comment": "客户端证书指纹白名单示例；运行 server/tools/gen_certs.py 后会自动生成真正的 clients.json",
+  "enforce_allowlist": true,
+  "allowed_fingerprints": {}
+}

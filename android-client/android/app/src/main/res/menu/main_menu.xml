@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/menu_home" android:title="返回我的一天" />
+    <item android:id="@+id/menu_capture" android:title="采集流水" />
+    <item android:id="@+id/menu_settings" android:title="权限与设置" />
+    <item android:id="@+id/menu_clear_done" android:title="清除已完成（移入已删除）" />
+    <item android:id="@+id/menu_sync" android:title="立即同步群晖" />
+    <item android:id="@+id/menu_manual_add" android:title="手动添加待办" />
+    <item android:id="@+id/menu_base_date" android:title="设置基准日" />
+    <item android:id="@+id/menu_test" android:title="写入测试采集" />
+</menu>

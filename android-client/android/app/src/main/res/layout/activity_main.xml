@@ -1,0 +1,544 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F7F9FB">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- 蓝色顶栏 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/header_bg"
+            android:gravity="center_vertical"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:paddingTop="20dp"
+            android:paddingBottom="20dp">
+
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="返回待办"
+                android:src="@drawable/ic_back"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="我的一天"
+                    android:textColor="#FFFFFF"
+                    android:textSize="26sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvDate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="#DCEEF8"
+                    android:textSize="13sp"
+                    android:paddingTop="2dp" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnMenu"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="更多"
+                android:src="@drawable/ic_more" />
+        </LinearLayout>
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="88dp">
+
+                <!-- 权限提示卡 -->
+                <LinearLayout
+                    android:id="@+id/permCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/perm_bg"
+                    android:orientation="vertical"
+                    android:padding="14dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="开启采集权限"
+                        android:textColor="#1B5E86"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvPermHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="#34729A"
+                        android:textSize="12sp"
+                        android:paddingTop="3dp" />
+
+                    <Button
+                        android:id="@+id/btnFixPerm"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/card_bg"
+                        android:minHeight="36dp"
+                        android:paddingLeft="14dp"
+                        android:paddingRight="14dp"
+                        android:text="去开启权限"
+                        android:textColor="#1E7FB8" />
+                </LinearLayout>
+
+                <!-- 待办页 -->
+                <LinearLayout
+                    android:id="@+id/panelTodo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <!-- 群晖连接状态（主页面常驻，点击立即同步） -->
+                    <TextView
+                        android:id="@+id/tvServerMini"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="right"
+                        android:paddingBottom="6dp"
+                        android:text="○ 群晖未检测"
+                        android:textColor="#8A97A5"
+                        android:textSize="11.5sp" />
+
+                    <!-- 三页切换：待办 / 已完成 / 已删除 -->
+                    <LinearLayout
+                        android:id="@+id/todoTabs"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:background="@drawable/card_bg"
+                        android:padding="4dp">
+
+                        <TextView
+                            android:id="@+id/tabPending"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:paddingTop="9dp"
+                            android:paddingBottom="9dp"
+                            android:text="待办"
+                            android:textColor="#1E7FB8"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tabDone"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:paddingTop="9dp"
+                            android:paddingBottom="9dp"
+                            android:text="已完成"
+                            android:textColor="#8A97A5"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/tabDeleted"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:paddingTop="9dp"
+                            android:paddingBottom="9dp"
+                            android:text="已删除"
+                            android:textColor="#8A97A5"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvTodoStats"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="#7C8B99"
+                        android:textSize="12sp"
+                        android:paddingTop="10dp"
+                        android:paddingBottom="10dp" />
+
+                    <LinearLayout
+                        android:id="@+id/linearTodos"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+
+                <!-- 采集流水页 -->
+                <LinearLayout
+                    android:id="@+id/panelCapture"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tvCaptureStats"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="#7C8B99"
+                        android:textSize="12sp"
+                        android:paddingBottom="10dp" />
+
+                    <LinearLayout
+                        android:id="@+id/linearCaptured"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                    <Button
+                        android:id="@+id/btnClearCaptured"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/card_bg"
+                        android:text="清空采集流水"
+                        android:textColor="#C0392B" />
+                </LinearLayout>
+
+                <!-- 设置页（从右上角菜单进入） -->
+                <LinearLayout
+                    android:id="@+id/panelSettings"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="权限与保活"
+                        android:textColor="#1F2933"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:paddingBottom="6dp" />
+
+                    <TextView
+                        android:id="@+id/tvPermStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="#6B7A8A"
+                        android:textSize="12sp"
+                        android:paddingBottom="10dp" />
+
+                    <Button
+                        android:id="@+id/btnGoA11y"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/card_bg"
+                        android:gravity="left|center_vertical"
+                        android:paddingLeft="14dp"
+                        android:text="1. 无障碍服务（屏幕文字采集）"
+                        android:textColor="#1E7FB8" />
+
+                    <Button
+                        android:id="@+id/btnGoNotify"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/card_bg"
+                        android:gravity="left|center_vertical"
+                        android:paddingLeft="14dp"
+                        android:text="2. 通知使用权（通知采集，真实通知时间）"
+                        android:textColor="#1E7FB8" />
+
+                    <Button
+                        android:id="@+id/btnGoBattery"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/card_bg"
+                        android:gravity="left|center_vertical"
+                        android:paddingLeft="14dp"
+                        android:text="3. 忽略电池优化（后台保活）"
+                        android:textColor="#1E7FB8" />
+
+                    <Button
+                        android:id="@+id/btnGoAppInfo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/card_bg"
+                        android:gravity="left|center_vertical"
+                        android:paddingLeft="14dp"
+                        android:text="4. 应用详情（小米解除受限设置）"
+                        android:textColor="#1E7FB8" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="小米若显示「由受限设置控制」：先关闭纯净模式并重启，再在应用详情中允许受限设置；或双击电脑上的「手机权限一键开启.bat」。"
+                        android:textColor="#7C8B99"
+                        android:textSize="11sp"
+                        android:paddingTop="6dp"
+                        android:paddingBottom="16dp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="群晖服务端（mTLS 双向证书）"
+                        android:textColor="#1F2933"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:paddingBottom="6dp" />
+
+                    <TextView
+                        android:id="@+id/tvServerStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="#6B7A8A"
+                        android:textSize="12sp"
+                        android:paddingBottom="6dp" />
+
+                    <CheckBox
+                        android:id="@+id/cbServerEnabled"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="优先连接群晖（连不上时自动本机 DeepSeek 整理）"
+                        android:textColor="#1F2933" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="群晖地址（HTTPS，IP 需与服务端证书 SAN 一致）"
+                        android:textColor="#6B7A8A"
+                        android:textSize="12sp" />
+                    <EditText
+                        android:id="@+id/etServerUrl"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/card_bg"
+                        android:inputType="textUri"
+                        android:padding="10dp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="客户端标识（需与群晖 clients.json 登记一致）"
+                        android:textColor="#6B7A8A"
+                        android:textSize="12sp"
+                        android:paddingTop="8dp" />
+                    <EditText
+                        android:id="@+id/etServerClientId"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/card_bg"
+                        android:inputType="text"
+                        android:padding="10dp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="客户端证书口令（phone-client.p12）"
+                        android:textColor="#6B7A8A"
+                        android:textSize="12sp"
+                        android:paddingTop="8dp" />
+                    <EditText
+                        android:id="@+id/etP12Password"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/card_bg"
+                        android:hint="留空沿用本机已存口令，填写则修改"
+                        android:inputType="textPassword"
+                        android:padding="10dp" />
+
+                    <Button
+                        android:id="@+id/btnSyncNow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/card_bg"
+                        android:text="立即同步（在线群晖 / 离线本机）"
+                        android:textColor="#1E7FB8" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="DeepSeek 与整理设置（离线方案 b 使用）"
+                        android:textColor="#1F2933"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:paddingTop="16dp"
+                        android:paddingBottom="6dp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="API Key（已写入 config.json，留空沿用，填新值覆盖）"
+                        android:textColor="#6B7A8A"
+                        android:textSize="12sp" />
+                    <EditText
+                        android:id="@+id/etApiKey"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/card_bg"
+                        android:hint="已内置，留空则沿用配置文件"
+                        android:inputType="textPassword"
+                        android:padding="10dp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="API 地址"
+                        android:textColor="#6B7A8A"
+                        android:textSize="12sp"
+                        android:paddingTop="8dp" />
+                    <EditText
+                        android:id="@+id/etBaseUrl"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/card_bg"
+                        android:inputType="textUri"
+                        android:padding="10dp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="模型名称"
+                        android:textColor="#6B7A8A"
+                        android:textSize="12sp"
+                        android:paddingTop="8dp" />
+                    <EditText
+                        android:id="@+id/etModel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/card_bg"
+                        android:inputType="text"
+                        android:padding="10dp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="身份说明（写入固定前缀）"
+                        android:textColor="#6B7A8A"
+                        android:textSize="12sp"
+                        android:paddingTop="8dp" />
+                    <EditText
+                        android:id="@+id/etIdentity"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/card_bg"
+                        android:inputType="textMultiLine"
+                        android:maxLines="3"
+                        android:padding="10dp" />
+
+                    <CheckBox
+                        android:id="@+id/cbAutoTriage"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="自动整理（攒够条数且到达间隔时调用 DeepSeek）"
+                        android:textColor="#1F2933"
+                        android:paddingTop="6dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <EditText
+                            android:id="@+id/etMinPending"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:background="@drawable/card_bg"
+                            android:hint="攒批条数(默认3)"
+                            android:inputType="number"
+                            android:padding="10dp" />
+
+                        <EditText
+                            android:id="@+id/etMinInterval"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginLeft="8dp"
+                            android:background="@drawable/card_bg"
+                            android:hint="最小间隔分钟(默认5)"
+                            android:inputType="number"
+                            android:padding="10dp" />
+                    </LinearLayout>
+
+                    <Button
+                        android:id="@+id/btnSaveSettings"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/card_bg"
+                        android:text="保存设置"
+                        android:textColor="#1E7FB8" />
+
+                    <Button
+                        android:id="@+id/btnResetKey"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/card_bg"
+                        android:text="恢复 config.json 内置 Key"
+                        android:textColor="#1E7FB8" />
+
+                    <Button
+                        android:id="@+id/btnViewLog"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/card_bg"
+                        android:text="查看整理日志"
+                        android:textColor="#1E7FB8" />
+
+                    <TextView
+                        android:id="@+id/tvResult"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="#2E7D32"
+                        android:textSize="12sp"
+                        android:paddingTop="10dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
+
+    <!-- 右下角圆形按钮：立即整理 -->
+    <ImageButton
+        android:id="@+id/fabTriage"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_gravity="bottom|right"
+        android:layout_marginRight="20dp"
+        android:layout_marginBottom="22dp"
+        android:background="@drawable/fab_bg"
+        android:contentDescription="立即整理"
+        android:elevation="4dp"
+        android:src="@drawable/ic_add" />
+</FrameLayout>

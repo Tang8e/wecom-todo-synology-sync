@@ -1,0 +1,16 @@
+# 纯运行环境镜像：只安装 Python 运行时与系统工具，绝不 COPY 任何后端程序、配置或数据。
+# 所有后端程序、配置文件、证书和记录都通过 docker-compose.yml 的卷映射提供。
+FROM python:3.12-slim
+
+ENV TZ=Asia/Shanghai \
+    PYTHONUNBUFFERED=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        tzdata \
+        ca-certificates \
+        openssl \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+EXPOSE 60443
+CMD ["python", "-u", "/app/server.py"]

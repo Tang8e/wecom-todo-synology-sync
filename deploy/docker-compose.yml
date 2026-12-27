@@ -1,0 +1,21 @@
+# 群晖 Docker 部署：镜像只提供 Python 运行环境，后端程序/配置/证书/记录全部在映射目录内。
+# 使用方法见 docs/USER_GUIDE_ZH.md 第 3 节。
+services:
+  wecom-todo-server:
+    # 官方运行时镜像，不含任何本项目代码
+    image: python:3.12-slim
+    # 如需离线预置 openssl/tzdata，可改为：build: ./ ，并先执行 docker compose build
+    container_name: wecom-todo-server
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      PYTHONUNBUFFERED: "1"
+      # 服务端 config/server.json 中 api_key 填 "${DEEPSEEK_API_KEY}" 时从此读取
+      DEEPSEEK_API_KEY: "${DEEPSEEK_API_KEY:-}"
+    ports:
+      - "60443:60443"
+    volumes:
+      # 把整个 server 文件夹映射到 /app：后端程序、config、certs、data 全在宿主机映射目录
+      - /volume1/docker/wecom-todo/server:/app
+    working_dir: /app
+    command: ["python", "-u", "/app/server.py"]
