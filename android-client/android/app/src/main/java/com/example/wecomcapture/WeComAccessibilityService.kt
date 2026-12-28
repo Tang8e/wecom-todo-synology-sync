@@ -154,6 +154,7 @@ class WeComAccessibilityService : AccessibilityService() {
         val captureTime = TimeUtil.now()
         val store = LocalStore(applicationContext)
         val notifyTimes = store.notifyTimeMap()
+        val notifySenders = store.notifySenderMap()
         val batch = ArrayList<CaptureItem>()
         for (t in texts) {
             if (t.length !in 3..1000) continue
@@ -173,13 +174,15 @@ class WeComAccessibilityService : AccessibilityService() {
                 }
             }
             if (!isNew) continue
-            val notifyTime = notifyTimes[store.contentKey(t)] ?: ""
+            val key = store.contentKey(t)
+            val notifyTime = notifyTimes[key] ?: ""
+            val sender = notifySenders[key] ?: ""
             val time = CaptureItem.resolveTime(captureTime, notifyTime)
             batch.add(CaptureItem(
                 channel = "accessibility",
                 text = t,
                 sourceHint = sourceHint,
-                senderHint = "",
+                senderHint = sender,
                 time = time,
                 captureTime = captureTime,
                 notifyTime = notifyTime

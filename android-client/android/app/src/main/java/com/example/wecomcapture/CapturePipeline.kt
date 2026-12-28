@@ -20,6 +20,10 @@ object CapturePipeline {
                 store.rememberNotifyTime(it.text, it.notifyTime)
                 store.applyNotifyTime(it.text, it.notifyTime)
             }
+            if (it.senderHint.isNotBlank()) {
+                store.rememberNotifySender(it.text, it.senderHint)
+                store.applyNotifySender(it.text, it.senderHint)
+            }
         }
         // 本地对每条原始聊天记录计算标记（不依赖网络）
         val marked = items.map { it.copy(mark = it.localMark) }

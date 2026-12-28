@@ -106,8 +106,51 @@ class LocalStore(ctx: Context) {
         if (text.isBlank() || notifyTime.isBlank()) return@withLock
         val o = readObject(notifyTimesFile)
         o.put(contentKey(text), notifyTime)
-        while (o.length() > 300) o.remove(o.keys().next())
+        while (o.length() > 600) o.remove(o.keys().next())
         writeObject(notifyTimesFile, o)
+    }
+
+    /** 通知拆出的发送人存同一张 notify_times 表，键加 sender: 前缀，不升级数据库、不清空本地数据。 */
+    private val SENDER_KEY_PREFIX = "sender:"
+
+    fun rememberNotifySender(text: String, sender: String) = GLOBAL_LOCK.withLock {
+        if (text.isBlank() || sender.isBlank()) return@withLock
+        val o = readObject(notifyTimesFile)
+        o.put(SENDER_KEY_PREFIX + contentKey(text), sender)
+        while (o.length() > 600) o.remove(o.keys().next())
+        writeObject(notifyTimesFile, o)
+    }
+
+    fun notifySenderMap(): Map<String, String> = GLOBAL_LOCK.withLock {
+        val o = readObject(notifyTimesFile)
+        val out = HashMap<String, String>()
+        val it = o.keys()
+        while (it.hasNext()) {
+            val k = it.next()
+            if (k.startsWith(SENDER_KEY_PREFIX)) out[k.removePrefix(SENDER_KEY_PREFIX)] = o.optString(k, "")
+        }
+        out
+    }
+
+    /** 若此前已按空发送人存下同内容记录，现在拿到了发送人则回填并重算标记。 */
+    fun applyNotifySender(text: String, sender: String): Boolean = GLOBAL_LOCK.withLock {
+        if (text.isBlank() || sender.isBlank()) return@withLock false
+        val key = contentKey(text)
+        val arr = readArray(capturedFile)
+        var changed = false
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val t = o.optString("text", "")
+            if (t.isBlank() || contentKey(t) != key) continue
+            if (o.optString("sender_hint", "").isNotBlank()) continue
+            o.put("sender_hint", sender)
+            o.put("mark", MarkUtil.computeMark(
+                o.optString("source_hint", ""), sender, t, o.optString("time", "")
+            ))
+            changed = true
+        }
+        if (changed) writeArray(capturedFile, arr)
+        changed
     }
 
     /** 若此前已按采集时间存下同内容记录，现在拿到了通知时间则回填并重算标记。 */

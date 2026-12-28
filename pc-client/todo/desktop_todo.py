@@ -240,7 +240,12 @@ class TodoWindow:
         win_y = 60
         self.root.geometry(f"{WIN_W}x{win_h}+{win_x}+{win_y}")
         # 缩小后的小标签与主窗口共用右下角，保证边框严格对齐
-        self.tab.geometry(f"{TAB_W}x{TAB_H}+{win_x + WIN_W - TAB_W}+{win_y + win_h - TAB_H}")
+        tab_x, tab_y = win_x + WIN_W - TAB_W, win_y + win_h - TAB_H
+        self.tab.geometry(f"{TAB_W}x{TAB_H}+{tab_x}+{tab_y}")
+        # 统一用 geometry 的窗口坐标记录位置，避免 winfo_rooty() 与 geometry 混用导致每轮收起/展开累积下移
+        self._win_size = (WIN_W, win_h)
+        self._win_pos = (win_x, win_y)
+        self._tab_pos = (tab_x, tab_y)
 
         self.root.bind("<Button-3>", self._menu)
         self.tab.bind("<Button-3>", self._menu)
@@ -503,41 +508,53 @@ class TodoWindow:
         if not self._drag:
             return
         dx, dy, _ = self._drag
+        x, y = event.x_root - dx, event.y_root - dy
+        if self.hidden:
+            self._tab_pos = (x, y)
+        else:
+            self._win_pos = (x, y)
         target = self.tab if self.hidden else self.root
-        target.geometry(f"+{event.x_root - dx}+{event.y_root - dy}")
+        target.geometry(f"+{x}+{y}")
+
+    def _dock_side(self, win) -> str:
+        sw = self.root.winfo_screenwidth()
+        if win is self.root:
+            x, w = self._win_pos[0], self._win_size[0]
+        else:
+            x, w = self._tab_pos[0], TAB_W
+        return "right" if x + w / 2 > sw / 2 else "left"
 
     def _end_drag(self, event):
         if not self._drag:
             return
         target = self.tab if self.hidden else self.root
         sw = self.root.winfo_screenwidth()
-        x, y = target.winfo_rootx(), target.winfo_rooty()
-        w = target.winfo_width()
-        if x + w / 2 > sw / 2:
-            target.geometry(f"+{sw - w - DOCK_GAP}+{y}")
+        x, y = self._tab_pos if self.hidden else self._win_pos
+        w = TAB_W if self.hidden else self._win_size[0]
+        gx = sw - w - DOCK_GAP if x + w / 2 > sw / 2 else DOCK_GAP
+        target.geometry(f"+{gx}+{y}")
+        if self.hidden:
+            self._tab_pos = (gx, y)
         else:
-            target.geometry(f"+{DOCK_GAP}+{y}")
+            self._win_pos = (gx, y)
         self._drag = None
-
-    def _dock_side(self, win) -> str:
-        sw = self.root.winfo_screenwidth()
-        return "right" if win.winfo_rootx() + win.winfo_width() / 2 > sw / 2 else "left"
 
     def _align_tab_to_root(self):
         """缩小：把小标签放到主窗口同侧、下边缘与主窗口下边缘对齐。"""
-        rx, ry = self.root.winfo_rootx(), self.root.winfo_rooty()
-        rw, rh = self.root.winfo_width(), self.root.winfo_height()
+        rx, ry = self._win_pos
+        rw, rh = self._win_size
         tx = (rx + rw - TAB_W) if self._dock_side(self.root) == "right" else rx
         ty = ry + rh - TAB_H
+        self._tab_pos = (tx, ty)
         self.tab.geometry(f"{TAB_W}x{TAB_H}+{tx}+{ty}")
 
     def _align_root_to_tab(self):
         """展开：主窗口恢复后与小标签共用同一侧与下边缘。"""
-        tx, ty = self.tab.winfo_rootx(), self.tab.winfo_rooty()
-        tw, th = self.tab.winfo_width(), self.tab.winfo_height()
-        rw, rh = self.root.winfo_width(), self.root.winfo_height()
-        rx = (tx + tw - rw) if self._dock_side(self.tab) == "right" else tx
-        ry = ty + th - rh
+        tx, ty = self._tab_pos
+        rw, rh = self._win_size
+        rx = (tx + TAB_W - rw) if self._dock_side(self.tab) == "right" else tx
+        ry = ty + TAB_H - rh
+        self._win_pos = (rx, ry)
         self.root.geometry(f"+{rx}+{ry}")
 
     def hide(self):
