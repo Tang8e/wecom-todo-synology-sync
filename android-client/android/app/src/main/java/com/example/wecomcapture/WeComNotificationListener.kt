@@ -17,6 +17,8 @@ class WeComNotificationListener : NotificationListenerService() {
         // 群通知常带「发送人：正文」前缀，拆出发送人后与电脑端原始消息字段对齐
         val (sender, text) = splitSender(raw)
         if (text.length < 2) return
+        // 自己发的消息不采集（与无障碍右气泡过滤一致）
+        if (sender.isNotBlank() && sender in AppPrefs.selfNames(applicationContext)) return
         val captureTime = TimeUtil.now()
         val notifyTime = TimeUtil.format(sbn.postTime)
         val time = CaptureItem.resolveTime(captureTime, notifyTime)

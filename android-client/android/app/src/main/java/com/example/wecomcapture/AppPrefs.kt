@@ -70,6 +70,26 @@ object AppPrefs {
     fun model(ctx: Context): String = str(ctx, KEY_MODEL, deepseek(ctx).optString("model", DEFAULT_MODEL))
     fun identity(ctx: Context): String = str(ctx, KEY_IDENTITY, identityBlock(ctx).optString("role_line", DEFAULT_IDENTITY))
     fun extraRules(ctx: Context): String = identityBlock(ctx).optString("extra_rules", "")
+
+    /** 本人姓名集合：优先 identity.self_names，否则从身份描述中按顿号提取 2~4 字纯中文姓名。 */
+    fun selfNames(ctx: Context): Set<String> {
+        val out = LinkedHashSet<String>()
+        val arr = identityBlock(ctx).optJSONArray("self_names")
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val s = arr.optString(i).trim()
+                if (s.length in 2..20) out.add(s)
+            }
+        }
+        val roles = setOf("老师", "班主任", "学校", "小学", "中学", "实验", "年级", "班级", "校长", "主任")
+        for (part in identity(ctx).split(Regex("[、,，;；/|]"))) {
+            val s = part.trim()
+            if (s.length in 2..4 && s.all { it in '\u4e00'..'\u9fff' } && roles.none { s.contains(it) }) {
+                out.add(s)
+            }
+        }
+        return out
+    }
     fun temperature(ctx: Context): Double = deepseek(ctx).optDouble("temperature", 0.2)
     fun maxTokens(ctx: Context): Int = deepseek(ctx).optInt("max_tokens", 600)
     fun autoTriage(ctx: Context): Boolean = bool(ctx, KEY_AUTO_TRIAGE, batch(ctx).optBoolean("auto_triage", true))
