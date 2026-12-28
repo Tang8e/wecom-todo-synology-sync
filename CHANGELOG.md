@@ -4,6 +4,24 @@
 
 ---
 
+## v0.2.22（versionCode 24）· 2026-12-29
+
+### 解决的问题 / Fixed
+
+**1. 待办卡片上左右滑无法切页、空白处与卡片表现不一致、连续快滑不能一直循环**
+- **症状**：v0.2.18 只有空白处能滑；v0.2.20 尝试放宽后卡片上仍不触发；v0.2.21 卡片上可滑但空白处失效，且连续左滑几下后停止，无法从头循环。
+- **根因**：
+  - 手势监听原先挂在父容器 `setOnTouchListener` 上，而可点击的卡片/CheckBox 会先消费 DOWN/MOVE/UP，父容器收不到完整事件流；
+  - 改用 `onInterceptTouchEvent` 拦截后，仅在「DOWN 被子 View 消费」时才会持续收到 MOVE，空白处 DOWN 未被消费则后续 MOVE 直接进入 `onTouchEvent`，拦截标志恒为 false；
+  - 切页动画 260ms 期间 `tabSwitching=true`，动画未结束时的连续滑动被直接丢弃，导致无法持续循环。
+- **修复**：
+  - 新增 `SwipeScrollView.kt`（继承 `ScrollView`），在 `onInterceptTouchEvent`（卡片路径）与 `onTouchEvent`（空白路径）两条链路上统一判定水平滑动（位移 > `touchSlop` 且 > 垂直 ×1.4），判定后由容器消费，子 View 收到 `ACTION_CANCEL`，不误触勾选或长按菜单；抬手超过 56dp 回调滑动方向；
+  - `activity_main.xml` 将 `scrollRoot` 换为 `com.example.wecomcapture.SwipeScrollView`；`MainActivity.kt` 移除原 `GestureDetector`/`setOnTouchListener`，改为接收水平滑动回调；
+  - 新增 `pendingSwipeDelta` 队列：动画期间到达的滑动先保存方向，进场动画结束后立即执行下一页，实现 `待办 → 已完成 → 已删除 → 待办` 首尾相接无限循环；点击页签时清空队列。
+- **影响文件**：`SwipeScrollView.kt`、`MainActivity.kt`、`activity_main.xml`
+
+---
+
 ## v0.2.20（versionCode 22）· 2026-12-29
 
 ### 解决的问题 / Fixed

@@ -46,7 +46,7 @@
 | 依赖库 | `androidx.core:core-ktx:1.13.1`、`androidx.appcompat:appcompat:1.7.0` |
 | 工程路径 | **必须纯英文路径**（中文路径会导致 Kotlin 编译失败） |
 | 权限 | 无障碍服务、通知使用权、忽略电池优化、通知显示消息详情；可选日历读写权限 |
-| 当前版本 | `versionCode 22` / `versionName 0.2.20` |
+| 当前版本 | `versionCode 24` / `versionName 0.2.22` |
 | 证书 | `android-client/android/app/src/main/assets/ca.crt` + `phone-client.p12`（由 `gen_certs.py` 生成）；口令首次运行弹窗输入，仅存本机 |
 
 ### 0.4 公共依赖

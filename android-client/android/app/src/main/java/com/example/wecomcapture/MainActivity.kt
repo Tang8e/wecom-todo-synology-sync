@@ -16,11 +16,8 @@ import android.provider.Settings
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
-import android.view.GestureDetector
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
-import android.view.ViewConfiguration
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.widget.Button
@@ -40,7 +37,6 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import kotlin.math.abs
 
 class MainActivity : AppCompatActivity() {
 
@@ -54,6 +50,8 @@ class MainActivity : AppCompatActivity() {
     private val balanceHandler = Handler(Looper.getMainLooper())
     /** 三页卡片视图缓存：切页只换 View，不重建 26 条卡片；全量刷新时失效。 */
     private val todoPageCache = arrayOfNulls<LinearLayout>(3)
+    /** 切页动画期间到达的连续滑动方向，动画结束后立即执行，保证快速连滑不丢、可一直循环。 */
+    private var pendingSwipeDelta = 0
     private lateinit var btnBack: ImageButton
     private lateinit var btnMenu: ImageButton
     private lateinit var fabTriage: ImageButton
@@ -94,8 +92,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var store: LocalStore
     private var currentTab = 0
     private var todoTab = 0   // 0=待办 1=已完成 2=已删除
-    private lateinit var scrollRoot: View
-    private lateinit var swipeDetector: GestureDetector
+    private lateinit var scrollRoot: SwipeScrollView
     private var tabSwitching = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -199,44 +196,20 @@ class MainActivity : AppCompatActivity() {
         tvKeepAliveMini.setOnClickListener { showPermDialog() }
 
         // 待办三页切换：页签点击与页面任意位置左右滑动共用一个轻量动画切换
-        tabPending.setOnClickListener { switchTodoTab(0) }
-        tabDone.setOnClickListener { switchTodoTab(1) }
-        tabDeleted.setOnClickListener { switchTodoTab(2) }
-        val flingThreshold = 56f * resources.displayMetrics.density
-        val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
-        var downX = 0f
-        var downY = 0f
-        var swallowingSwipe = false
-        swipeDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
-            override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
-                if (currentTab != 0 || tabSwitching || e1 == null) return false
-                val dx = e2.x - e1.x
-                val dy = e2.y - e1.y
-                if (abs(dx) < flingThreshold || abs(dx) <= abs(dy) * 1.4f) return false
+        tabPending.setOnClickListener { pendingSwipeDelta = 0; switchTodoTab(0) }
+        tabDone.setOnClickListener { pendingSwipeDelta = 0; switchTodoTab(1) }
+        tabDeleted.setOnClickListener { pendingSwipeDelta = 0; switchTodoTab(2) }
+        // 由父容器统一识别水平滑动（卡片与空白处均生效）
+        scrollRoot.horizontalSwipeListener = { dx ->
+            if (currentTab == 0) {
                 // 三页首尾相接：持续朝同一方向滑可 待办→已完成→已删除→待办 无限循环
                 val delta = if (dx < 0) 1 else -1
-                switchTodoTab((todoTab + delta + 3) % 3, delta)
-                return true
-            }
-        })
-        scrollRoot.setOnTouchListener { _, ev ->
-            when (ev.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    downX = ev.x
-                    downY = ev.y
-                    swallowingSwipe = false
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    if (!swallowingSwipe) {
-                        val dx = abs(ev.x - downX)
-                        val dy = abs(ev.y - downY)
-                        if (dx > touchSlop && dx > dy * 1.4f) swallowingSwipe = true
-                    }
+                if (tabSwitching) {
+                    pendingSwipeDelta = delta
+                } else {
+                    switchTodoTab((todoTab + delta + 3) % 3, delta)
                 }
             }
-            swipeDetector.onTouchEvent(ev)
-            // 水平滑动期间消费事件，避免下层卡片误触「整行点击勾选」或「长按删除菜单」
-            swallowingSwipe
         }
 
         // 左上角返回箭头：从设置/采集流水回到「我的一天」
@@ -465,7 +438,14 @@ class MainActivity : AppCompatActivity() {
                     .alpha(1f)
                     .setDuration(150L)
                     .setInterpolator(DecelerateInterpolator())
-                    .withEndAction { tabSwitching = false }
+                    .withEndAction {
+                        tabSwitching = false
+                        val queued = pendingSwipeDelta
+                        pendingSwipeDelta = 0
+                        if (queued != 0 && currentTab == 0) {
+                            switchTodoTab((todoTab + queued + 3) % 3, queued)
+                        }
+                    }
                     .start()
             }
             .start()
