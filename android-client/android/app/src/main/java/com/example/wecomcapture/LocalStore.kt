@@ -631,9 +631,14 @@ class LocalStore(ctx: Context) {
         db.appendLogLine("[${TimeUtil.now()}] $msg\n")
     }
 
+    /** 「查看日志」优先展示无障碍诊断行，避免被同步与界面读库日志挤出显示窗口。 */
     fun readLog(): String = GLOBAL_LOCK.withLock {
-        val text = db.readLogText().takeLast(4000)
-        if (text.isBlank()) "（暂无整理日志）" else text
+        val lines = db.readLogText().lineSequence().toList()
+        if (lines.isEmpty()) return@withLock "（暂无整理日志）"
+        val a11y = lines.filter { it.contains("[a11y]") || it.contains("无障碍服务") }.takeLast(60)
+        val head = if (a11y.isEmpty()) "" else
+            "【无障碍诊断 ${a11y.size} 条】\n" + a11y.joinToString("\n") + "\n\n【最近日志】\n"
+        head + lines.takeLast(16).joinToString("\n")
     }
 
     private fun readArray(f: File): JSONArray = db.readArray(f.name)

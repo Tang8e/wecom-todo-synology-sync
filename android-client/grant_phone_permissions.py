@@ -18,7 +18,7 @@ NOTIFY = PKG + "/.WeComNotificationListener"
 def find_adb() -> str:
     candidates = [
         os.path.expandvars(r"%LOCALAPPDATA%\WorkBuddyAndroidBuild\sdk\platform-tools\adb.exe"),
-        r"C:\Users\Administrator\AppData\Local\WorkBuddyAndroidBuild\sdk\platform-tools\adb.exe",
+        os.path.expandvars(r"%ANDROID_HOME%\platform-tools\adb.exe"),
     ]
     for c in candidates:
         if c and os.path.isfile(c):

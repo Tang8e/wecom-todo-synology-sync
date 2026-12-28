@@ -13,7 +13,7 @@ OUT = ROOT / "docs" / "images" / "screenshots"
 OUT.mkdir(parents=True, exist_ok=True)
 SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "images" / "_raw"
 
-files = sorted(SRC.glob("clipboard-2026-12-27T14-58-19-*.jpg"))
+files = sorted(list(SRC.glob("*.jpg")) + list(SRC.glob("*.png")))
 assert len(files) == 5, f"预期 5 张截图，实际 {len(files)}"
 
 MASK, BORDER = "#E2E8F0", "#94A3B8"

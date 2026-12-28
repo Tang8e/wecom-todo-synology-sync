@@ -46,6 +46,7 @@
 | 依赖库 | `androidx.core:core-ktx:1.13.1`、`androidx.appcompat:appcompat:1.7.0` |
 | 工程路径 | **必须纯英文路径**（中文路径会导致 Kotlin 编译失败） |
 | 权限 | 无障碍服务、通知使用权、忽略电池优化、通知显示消息详情；可选日历读写权限 |
+| 当前版本 | `versionCode 15` / `versionName 0.2.13` |
 | 证书 | `android-client/android/app/src/main/assets/ca.crt` + `phone-client.p12`（由 `gen_certs.py` 生成）；口令首次运行弹窗输入，仅存本机 |
 
 ### 0.4 公共依赖
@@ -184,7 +185,7 @@ content_mark = "mc1:" + SHA256(content_seed.encode("utf-8")).hexdigest()[:24]
   "content_mark": "mc1:7b3e0d...",
   "source_msg_id": "R:1246086413:14517",
   "text": "组织学习党风廉政学习材料之十一",
-  "source": "五实小工作群·李娜",
+  "source": "示例工作群·发送人",
   "time": "2026-12-23 10:18:22",
   "date": "2026-12-23",
   "done": false,
@@ -273,6 +274,8 @@ python server/tools/gen_certs.py --nas-ip 192.168.1.100 --dns your-nas.example.c
 3. **中文路径会导致 Kotlin 编译失败**：把 `android-client/android/` 复制到纯英文路径（如 `C:\build\wecom_v2\android`）再编译，产物复制回 `android-client/apk/`。需自行安装 JDK 17、Android SDK 34 与 Gradle 8.7（版本见「前置：环境与版本要求」），编译命令：`gradle assembleDebug --offline`（首次需联网解析依赖），产物为 `app/build/outputs/apk/debug/app-debug.apk`。
    - 应用图标：奶白色背景（`#FFFDF5`）+ 蓝色对勾，源码在 `android-client/make_app_icon.py`，可用 `python make_app_icon.py <对勾图片.png>` 重新生成各密度图标。
 4. 安装 APK 后，用 `手机权限一键开启.bat`（ADB）或 App 内权限引导开启无障碍、通知使用权、电池白名单；企业微信端开启「通知显示消息详情」「电脑登录时手机通知」。
+   - 设置页「权限与设置」会区分无障碍「已开·运行中 / 已开·未连接 / 未开」；若显示「已开·未连接」，多为小米/荣耀等机型的「受限设置」拦截，需关闭纯净模式并在应用详情允许受限设置后重启，或关闭再打开一次无障碍开关。
+   - 无障碍采集同时监听窗口事件与 `event.source` 事件源根节点，并过滤按钮描述、群名与输入框提示等界面噪声；若某机型 `rootInActiveWindow` 返回空，会通过事件文字兜底。点 ⋮ →「查看日志」可见置顶的 `[a11y]` 诊断行（事件数、根节点来源、可见文字与新增条数）。
    - 时间规则：手机端同时采集通知与屏幕文字，取「采集时间 + 通知时间」中更早者（通常即通知真实时间），没有通知时间时按采集时间；通知内容会拆出「发送人：」前缀与电脑端字段对齐。
 5. App 设置页可修改群晖地址、客户端标识、证书口令，点「立即同步」可手动验证 mTLS 连接；状态显示「在线（mTLS）·服务端统一整理」即走方案 a，显示「离线」即自动走方案 b。
 
@@ -359,6 +362,7 @@ python server/tools/gen_certs.py --nas-ip 192.168.1.100 --dns your-nas.example.c
 | 在线时没有生成待办 | 查看 `server/data/server.log` 与 `server.json` 的 `deepseek.api_key` / `DEEPSEEK_API_KEY` 环境变量 |
 | 离线时没有生成待办 | 查看 `pc-client/state/client.log` 或手机 App「查看整理日志」；确认本地 DeepSeek Key 与余额 |
 | 编译 Android 报找不到源文件 | 中文路径问题，复制到纯英文路径编译（见 3.4） |
+| 无障碍显示已开但采不到聊天文字 | 看「权限与设置」是否为「已开·运行中」；「已开·未连接」先解除受限设置并重启；再看 ⋮ →「查看日志」置顶 `[a11y]` 诊断行确认根节点来源与新增条数（见 3.4） |
 
 ---
 

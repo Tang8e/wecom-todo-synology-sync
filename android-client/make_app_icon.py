@@ -9,9 +9,9 @@ import pathlib
 import sys
 from PIL import Image, ImageDraw
 
-SRC = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(
-    r"C:/Users/Administrator/.workbuddy/clipboard-images/clipboard-2026-12-25T07-22-31-129Z-8f114144.png"
-)
+if len(sys.argv) < 2:
+    raise SystemExit("用法: python make_app_icon.py <对勾图片.png>")
+SRC = pathlib.Path(sys.argv[1])
 RES = pathlib.Path(__file__).resolve().parent / "android" / "app" / "src" / "main" / "res"
 CREAM = (255, 253, 245, 255)  # 奶白色
 

@@ -222,6 +222,8 @@ class MainActivity : AppCompatActivity() {
 
         showTab(0)
         refresh()
+        // 无障碍服务可能在 Activity 之后才完成绑定，稍后刷新一次连接状态
+        Handler(Looper.getMainLooper()).postDelayed({ if (!isFinishing && !isDestroyed) refresh() }, 1500L)
 
         // Android 13+ 通知栏常驻汇总与新待办提示需要运行时授权
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !TodoNotifier.hasPermission(this)) {
@@ -636,7 +638,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showPermDialog() {
-        val missing = missingPerms()
+        val missing = missingPerms().toMutableList()
+        if (a11yOn() && !WeComAccessibilityService.connected) {
+            missing += "无障碍服务未连接（解除受限设置）" to { openAppInfo() }
+        }
         if (missing.isEmpty()) {
             Toast.makeText(this, "权限已全部开启", Toast.LENGTH_SHORT).show()
             return
@@ -664,7 +669,8 @@ class MainActivity : AppCompatActivity() {
             permCard.visibility = View.VISIBLE
             tvPermHint.text = "待开启：" + missing.joinToString("、") { it.first }
         }
-        tvPermStatus.text = "无障碍 ${if (a11yOn()) "已开" else "未开"} ｜ 通知使用权 ${if (notifyOn()) "已开" else "未开"} ｜ 电池白名单 ${if (batteryIgnored()) "已开" else "未开"}"
+        val a11yText = if (!a11yOn()) "未开" else if (WeComAccessibilityService.connected) "已开·运行中" else "已开·未连接"
+        tvPermStatus.text = "无障碍 $a11yText ｜ 通知使用权 ${if (notifyOn()) "已开" else "未开"} ｜ 电池白名单 ${if (batteryIgnored()) "已开" else "未开"}"
 
         val todos = store.loadTodos()
         store.appendLog("界面读库 ${todos.map { "${it.mark.take(12)}:done=${it.done},del=${it.deleted}" }}")
