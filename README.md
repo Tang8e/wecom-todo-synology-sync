@@ -123,6 +123,7 @@ Full version tables: [`OPENSOURCE.md`](OPENSOURCE.md) §5 · 完整版本表：[
 
 ## 📁 Documentation / 文档导航
 
+- [更新与问题解决记录 / Changelog](CHANGELOG.md) — Resolved issues, root causes & fixes / 已解决的问题、根因与修复
 - [中文完整部署与验收手册](docs/USER_GUIDE_ZH.md) — Full Chinese deployment, API, sync rules & troubleshooting guide
 - [Open-Source Notes (EN/中文)](OPENSOURCE.md) — Sanitization details, path mapping, upstream tool removal, versions
 - [Upstream Collector Tools (EN/中文)](pc-client/collector/tools/PLACE_TOOLS_HERE.md) — Minimal file list & compatibility config
