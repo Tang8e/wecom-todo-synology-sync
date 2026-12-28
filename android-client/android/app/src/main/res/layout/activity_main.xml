@@ -44,13 +44,31 @@
                     android:textSize="26sp"
                     android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/tvDate"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="#DCEEF8"
-                    android:textSize="13sp"
-                    android:paddingTop="2dp" />
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingTop="2dp">
+
+                    <TextView
+                        android:id="@+id/tvDate"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="#DCEEF8"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tvBalance"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingLeft="8dp"
+                        android:textColor="#FFFFFF"
+                        android:textSize="13sp" />
+                </LinearLayout>
             </LinearLayout>
 
             <ImageButton
@@ -63,6 +81,7 @@
         </LinearLayout>
 
         <ScrollView
+            android:id="@+id/scrollRoot"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
@@ -123,62 +142,116 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <!-- 群晖连接状态（主页面常驻，点击立即同步） -->
-                    <TextView
-                        android:id="@+id/tvServerMini"
+                    <!-- 首页状态行：左侧保活状态（点击开权限），中间同步计数，右侧群晖连接状态（点击立即同步） -->
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="right"
-                        android:paddingBottom="6dp"
-                        android:text="○ 群晖未检测"
-                        android:textColor="#8A97A5"
-                        android:textSize="11.5sp" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingBottom="6dp">
+
+                        <TextView
+                            android:id="@+id/tvKeepAliveMini"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:gravity="left"
+                            android:maxLines="1"
+                            android:text="无障碍 通知 电池"
+                            android:textColor="#8A97A5"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/tvSyncMini"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:gravity="right"
+                            android:maxLines="1"
+                            android:paddingLeft="4dp"
+                            android:paddingRight="4dp"
+                            android:text="待补传0 · 待同步0"
+                            android:textColor="#8A97A5"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/tvServerMini"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="right"
+                            android:maxLines="1"
+                            android:text="群晖在线"
+                            android:textColor="#8A97A5"
+                            android:textSize="11sp" />
+                    </LinearLayout>
 
                     <!-- 三页切换：待办 / 已完成 / 已删除 -->
                     <LinearLayout
                         android:id="@+id/todoTabs"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
+                        android:orientation="vertical"
                         android:background="@drawable/card_bg"
                         android:padding="4dp">
 
-                        <TextView
-                            android:id="@+id/tabPending"
-                            android:layout_width="0dp"
+                        <LinearLayout
+                            android:id="@+id/todoTabRow"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:paddingTop="9dp"
-                            android:paddingBottom="9dp"
-                            android:text="待办"
-                            android:textColor="#1E7FB8"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/tabDone"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:paddingTop="9dp"
-                            android:paddingBottom="9dp"
-                            android:text="已完成"
-                            android:textColor="#8A97A5"
-                            android:textSize="14sp" />
+                            <TextView
+                                android:id="@+id/tabPending"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:paddingTop="9dp"
+                                android:paddingBottom="9dp"
+                                android:text="待办"
+                                android:textColor="#1E7FB8"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
 
-                        <TextView
-                            android:id="@+id/tabDeleted"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:paddingTop="9dp"
-                            android:paddingBottom="9dp"
-                            android:text="已删除"
-                            android:textColor="#8A97A5"
-                            android:textSize="14sp" />
+                            <TextView
+                                android:id="@+id/tabDone"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:paddingTop="9dp"
+                                android:paddingBottom="9dp"
+                                android:text="已完成"
+                                android:textColor="#8A97A5"
+                                android:textSize="14sp" />
+
+                            <TextView
+                                android:id="@+id/tabDeleted"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:paddingTop="9dp"
+                                android:paddingBottom="9dp"
+                                android:text="已删除"
+                                android:textColor="#8A97A5"
+                                android:textSize="14sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/todoTabIndicatorRow"
+                            android:layout_width="match_parent"
+                            android:layout_height="2dp"
+                            android:orientation="horizontal">
+
+                            <View
+                                android:id="@+id/todoTabIndicator"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="#1E7FB8" />
+                        </LinearLayout>
                     </LinearLayout>
 
                     <TextView
@@ -188,7 +261,8 @@
                         android:textColor="#7C8B99"
                         android:textSize="12sp"
                         android:paddingTop="10dp"
-                        android:paddingBottom="10dp" />
+                        android:paddingBottom="10dp"
+                        android:visibility="gone" />
 
                     <LinearLayout
                         android:id="@+id/linearTodos"
@@ -241,10 +315,12 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="权限与保活"
-                        android:textColor="#1F2933"
-                        android:textSize="16sp"
+                        android:textColor="#1B5E86"
+                        android:textSize="14sp"
                         android:textStyle="bold"
-                        android:paddingBottom="6dp" />
+                        android:background="@drawable/perm_bg"
+                        android:padding="10dp"
+                        android:layout_marginBottom="8dp" />
 
                     <TextView
                         android:id="@+id/tvPermStatus"
@@ -309,11 +385,52 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="群晖服务端（mTLS 双向证书）"
-                        android:textColor="#1F2933"
-                        android:textSize="16sp"
+                        android:text="通知展示方式"
+                        android:textColor="#1B5E86"
+                        android:textSize="14sp"
                         android:textStyle="bold"
-                        android:paddingBottom="6dp" />
+                        android:background="@drawable/perm_bg"
+                        android:padding="10dp"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp" />
+
+                    <CheckBox
+                        android:id="@+id/cbPerTodoNotify"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="每个待办单独一条通知（关闭时汇总为一条）"
+                        android:textColor="#1F2933" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="操作方式"
+                        android:textColor="#1B5E86"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:background="@drawable/perm_bg"
+                        android:padding="10dp"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp" />
+
+                    <CheckBox
+                        android:id="@+id/cbTripleTapCheck"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="连续三次点击卡片可勾选（关闭时只点方框）"
+                        android:textColor="#1F2933" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="群晖服务端（mTLS 双向证书）"
+                        android:textColor="#1B5E86"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:background="@drawable/perm_bg"
+                        android:padding="10dp"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp" />
 
                     <TextView
                         android:id="@+id/tvServerStatus"
@@ -388,11 +505,13 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="DeepSeek 与整理设置（离线方案 b 使用）"
-                        android:textColor="#1F2933"
-                        android:textSize="16sp"
+                        android:textColor="#1B5E86"
+                        android:textSize="14sp"
                         android:textStyle="bold"
-                        android:paddingTop="16dp"
-                        android:paddingBottom="6dp" />
+                        android:background="@drawable/perm_bg"
+                        android:padding="10dp"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp" />
 
                     <TextView
                         android:layout_width="match_parent"
@@ -524,6 +643,102 @@
                         android:textColor="#2E7D32"
                         android:textSize="12sp"
                         android:paddingTop="10dp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="关于本应用"
+                        android:textColor="#1B5E86"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:background="@drawable/perm_bg"
+                        android:padding="10dp"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:background="@drawable/card_bg"
+                        android:padding="12dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="企微待办·手机端"
+                            android:textColor="#1F2933"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvAboutVersion"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="#4A5A69"
+                            android:textSize="12.5sp"
+                            android:paddingTop="4dp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="作者：躺师傅学会了摸爬滚打"
+                            android:textColor="#4A5A69"
+                            android:textSize="12.5sp"
+                            android:paddingTop="4dp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="来源：https://github.com/Tang8e/wecom-todo-synology-sync"
+                            android:textColor="#1E7FB8"
+                            android:textSize="11.5sp"
+                            android:paddingTop="4dp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="企业微信消息采集与群晖协同待办客户端"
+                            android:textColor="#8A97A5"
+                            android:textSize="11.5sp"
+                            android:paddingTop="6dp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="开源协议：Apache-2.0（遵守协议，详见 GitHub 仓库 LICENSE）"
+                            android:textColor="#6B7A8A"
+                            android:textSize="11.5sp"
+                            android:paddingTop="4dp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:paddingTop="10dp">
+
+                            <Button
+                                android:id="@+id/btnFollowOfficial"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:background="@drawable/card_bg"
+                                android:text="关注公众号"
+                                android:textColor="#1E7FB8"
+                                android:textSize="13sp" />
+
+                            <Button
+                                android:id="@+id/btnSponsor"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:layout_marginLeft="8dp"
+                                android:background="@drawable/card_bg"
+                                android:text="赞赏支持"
+                                android:textColor="#1E7FB8"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
         </ScrollView>

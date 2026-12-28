@@ -121,6 +121,20 @@ Full version tables: [`OPENSOURCE.md`](OPENSOURCE.md) §5 · 完整版本表：[
 
 ---
 
+## 💛 Follow & Support / 关注与赞赏
+
+**EN** — Follow the author's WeChat Official Account for project updates, or sponsor this project if it helped you (completely voluntary).
+
+**中文** — 欢迎关注作者微信公众号获取项目更新；若本项目对你有帮助，也欢迎自愿赞赏支持。
+
+| WeChat Official Account / 关注公众号 | Sponsor / 赞赏支持 |
+|---|---|
+| ![关注公众号](docs/images/qr_wechat_official.png) | ![赞赏支持](docs/images/qr_donate.png) |
+
+> Author / 作者：躺师傅学会了摸爬滚打 · Source / 来源：[github.com/Tang8e/wecom-todo-synology-sync](https://github.com/Tang8e/wecom-todo-synology-sync)
+
+---
+
 ## 📁 Documentation / 文档导航
 
 - [更新与问题解决记录 / Changelog](CHANGELOG.md) — Resolved issues, root causes & fixes / 已解决的问题、根因与修复
@@ -132,11 +146,21 @@ Full version tables: [`OPENSOURCE.md`](OPENSOURCE.md) §5 · 完整版本表：[
 
 ---
 
+## 📜 License / 开源协议
+
+**EN** — This project is licensed under the **Apache License 2.0** (see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)). You may use, modify, and distribute it commercially or privately, provided you retain the copyright, license text, `NOTICE`, and a clear notice of changes. An express patent grant is included; no warranty is provided. The license covers only original code distributed in this repository — upstream collector/decryption tools are **not** redistributed and remain subject to their own terms.
+
+**中文** — 本项目采用 **Apache License 2.0** 开源协议（见 [`LICENSE`](LICENSE) 与 [`NOTICE`](NOTICE)）：允许自由使用、修改、商用与私有部署，需保留版权声明、协议文本、`NOTICE` 及修改说明；协议包含明确的专利授权，不提供任何担保。本协议仅覆盖本仓库分发的自有代码，不覆盖未随仓库分发的上游采集/解密工具。
+
+> Author / 作者：躺师傅学会了摸爬滚打 · 手机端「权限与设置 → 关于本应用」同步说明本协议并附有仓库地址。
+
+---
+
 ## 🔒 Open-Source Notice / 开源说明
 
-**EN** — This repository is a sanitized release: **no** private keys, certificates, API keys, WeCom database keys, decrypted chat databases, runtime SQLite databases, logs, compiled APKs, Docker images, or personal data. Upstream collector scripts (which declare no open-source license) are **not redistributed**; obtain them yourself per [`PLACE_TOOLS_HERE.md`](pc-client/collector/tools/PLACE_TOOLS_HERE.md). Set your own `LICENSE` before publishing if you wish to license your derivative work.
+**EN** — This repository is a sanitized release: **no** private keys, certificates, API keys, WeCom database keys, decrypted chat databases, runtime SQLite databases, logs, compiled APKs, Docker images, or personal data. Upstream collector scripts (which declare no open-source license) are **not redistributed**; obtain them yourself per [`PLACE_TOOLS_HERE.md`](pc-client/collector/tools/PLACE_TOOLS_HERE.md). Distributed under Apache-2.0; derivative works must retain [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) and state modifications.
 
-**中文** — 本仓库为脱敏开源版：**不含**任何私钥、证书、API Key、企业微信密钥、解密聊天库、运行数据库、日志、APK、Docker 镜像或个人数据。上游采集脚本未声明开源许可证，**未随仓库分发**，请按 [`PLACE_TOOLS_HERE.md`](pc-client/collector/tools/PLACE_TOOLS_HERE.md) 自行获取。发布衍生作品前请自行添加合适的 `LICENSE`。
+**中文** — 本仓库为脱敏开源版：**不含**任何私钥、证书、API Key、企业微信密钥、解密聊天库、运行数据库、日志、APK、Docker 镜像或个人数据。上游采集脚本未声明开源许可证，**未随仓库分发**，请按 [`PLACE_TOOLS_HERE.md`](pc-client/collector/tools/PLACE_TOOLS_HERE.md) 自行获取。本仓库自有代码以 Apache-2.0 发布；衍生作品需保留 [`LICENSE`](LICENSE) 与 [`NOTICE`](NOTICE) 并标注修改。
 
 ## ⚠️ Disclaimer / 免责声明
 

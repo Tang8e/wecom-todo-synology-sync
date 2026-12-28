@@ -275,12 +275,19 @@ class LocalDb(ctx: Context) : SQLiteOpenHelper(ctx, DB_NAME, null, DB_VERSION) {
         } finally { db.endTransaction() }
     }
 
+    /** 每 50 次插入才做一次 1500 行上限清理，避免主线程每次写日志都触发全表排序删除。 */
+    private var insertsSinceTrim = 50
+
     fun appendLogLine(line: String) {
         val db = writableDatabase
         db.beginTransaction()
         try {
             db.insert("triage_log", null, ContentValues().apply { put("line", line) })
-            db.execSQL("DELETE FROM triage_log WHERE seq NOT IN (SELECT seq FROM triage_log ORDER BY seq DESC LIMIT 500)")
+            insertsSinceTrim++
+            if (insertsSinceTrim >= 50) {
+                insertsSinceTrim = 0
+                db.execSQL("DELETE FROM triage_log WHERE seq NOT IN (SELECT seq FROM triage_log ORDER BY seq DESC LIMIT 1500)")
+            }
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
     }

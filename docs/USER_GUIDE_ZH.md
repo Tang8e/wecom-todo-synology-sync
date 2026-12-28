@@ -46,7 +46,7 @@
 | 依赖库 | `androidx.core:core-ktx:1.13.1`、`androidx.appcompat:appcompat:1.7.0` |
 | 工程路径 | **必须纯英文路径**（中文路径会导致 Kotlin 编译失败） |
 | 权限 | 无障碍服务、通知使用权、忽略电池优化、通知显示消息详情；可选日历读写权限 |
-| 当前版本 | `versionCode 17` / `versionName 0.2.15` |
+| 当前版本 | `versionCode 22` / `versionName 0.2.20` |
 | 证书 | `android-client/android/app/src/main/assets/ca.crt` + `phone-client.p12`（由 `gen_certs.py` 生成）；口令首次运行弹窗输入，仅存本机 |
 
 ### 0.4 公共依赖
@@ -456,3 +456,19 @@ python server/tools/gen_certs.py --nas-ip 192.168.1.100 --dns your-nas.example.c
 - **直接读 SQL、不生成中间 JSON**：`sync_db_to_inbox.py` 直接从解密后的明文 SQLite 按 `send_time` 读取，复用 `_build_message` 与 `normalize` 保证 `mark/mc1` 与旧链路逐项一致；SQL 下界取 `max(base_ts, last_send_time - 60)`，日常只处理**上次之后的新增量**（回退 60 秒防同秒/延迟写入），单次约 0.05～0.3 秒。
 - **30 分钟轻量校对**：`collector/light_check.py` 只做 SQL 聚合 `COUNT(*), MAX(send_time)`（窗口取 `max(基准日, 当前时间 - 30天)`，几毫秒）。仅当「消息数增加但最大 `send_time` 未推进」（有迟到/补录消息）时，才触发一次该滑动窗口内的全量入队；窗口不随年限增长、不扫基准日之前。
 - **失败退避与兜底**：增量链失败时指数退避至 60 秒，避免服务端不可达时反复超时探测；采集密钥按需刷新，解密失败才全量重扫进程内存。
+
+---
+
+## 11. 关于本应用、关注与赞赏
+
+手机端「权限与设置 → 关于本应用」展示应用名称、版本号、作者、开源项目地址与**开源协议（Apache-2.0）**，并提供「关注公众号」「赞赏支持」两个入口，点击可查看对应二维码（长按识别或保存）。
+
+本项目自有代码遵循 [Apache License 2.0](../LICENSE)，版权与适用范围见 [NOTICE](../NOTICE)：允许自由使用、修改与商用，需保留版权/协议文本/NOTICE 并标注修改；不包含任何担保，且不包含未随仓库分发的上游采集工具。
+
+作者：**躺师傅学会了摸爬滚打** · 开源地址：<https://github.com/Tang8e/wecom-todo-synology-sync>
+
+| 关注公众号 | 赞赏支持 |
+|---|---|
+| ![关注公众号](../docs/images/qr_wechat_official.png) | ![赞赏支持](../docs/images/qr_donate.png) |
+
+> 赞赏完全自愿，项目始终可免费使用。

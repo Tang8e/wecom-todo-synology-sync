@@ -13,12 +13,21 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.view.GestureDetector
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.DecelerateInterpolator
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -31,13 +40,20 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var tvTitle: TextView
     private lateinit var tvDate: TextView
+    private lateinit var tvBalance: TextView
+    private lateinit var tvAboutVersion: TextView
+    private lateinit var btnFollowOfficial: Button
+    private lateinit var btnSponsor: Button
     private var balanceText = ""
     private val balanceHandler = Handler(Looper.getMainLooper())
+    /** 三页卡片视图缓存：切页只换 View，不重建 26 条卡片；全量刷新时失效。 */
+    private val todoPageCache = arrayOfNulls<LinearLayout>(3)
     private lateinit var btnBack: ImageButton
     private lateinit var btnMenu: ImageButton
     private lateinit var fabTriage: ImageButton
@@ -49,9 +65,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvResult: TextView
     private lateinit var tvTodoStats: TextView
     private lateinit var tvServerMini: TextView
+    private lateinit var tvKeepAliveMini: TextView
+    private lateinit var tvSyncMini: TextView
     private lateinit var tabPending: TextView
     private lateinit var tabDone: TextView
     private lateinit var tabDeleted: TextView
+    private lateinit var tabIndicatorRow: View
+    private lateinit var tabIndicator: View
     private lateinit var tvCaptureStats: TextView
     private lateinit var tvPermStatus: TextView
     private lateinit var linearTodos: LinearLayout
@@ -68,18 +88,34 @@ class MainActivity : AppCompatActivity() {
     private lateinit var etServerClientId: EditText
     private lateinit var etP12Password: EditText
     private lateinit var cbServerEnabled: CheckBox
+    private lateinit var cbPerTodoNotify: CheckBox
+    private lateinit var cbTripleTapCheck: CheckBox
 
     private lateinit var store: LocalStore
     private var currentTab = 0
     private var todoTab = 0   // 0=待办 1=已完成 2=已删除
+    private lateinit var scrollRoot: View
+    private lateinit var swipeDetector: GestureDetector
+    private var tabSwitching = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         store = LocalStore(this)
+        AliveMonitor.noteBoot(this, "主界面启动")
 
         tvTitle = findViewById(R.id.tvTitle)
         tvDate = findViewById(R.id.tvDate)
+        tvBalance = findViewById(R.id.tvBalance)
+        tvAboutVersion = findViewById(R.id.tvAboutVersion)
+        btnFollowOfficial = findViewById(R.id.btnFollowOfficial)
+        btnSponsor = findViewById(R.id.btnSponsor)
+        btnFollowOfficial.setOnClickListener {
+            showQrDialog("关注公众号", R.drawable.qr_wechat_official, "微信扫一扫，关注「躺师傅学会了摸爬滚打」\n长按图片可保存或识别")
+        }
+        btnSponsor.setOnClickListener {
+            showQrDialog("赞赏支持", R.drawable.qr_donate, "如果本项目对你有帮助，可以自愿赞赏，感谢你的鼓励！\n长按图片可保存或识别")
+        }
         btnBack = findViewById(R.id.btnBack)
         btnMenu = findViewById(R.id.btnMenu)
         fabTriage = findViewById(R.id.fabTriage)
@@ -91,12 +127,17 @@ class MainActivity : AppCompatActivity() {
         tvResult = findViewById(R.id.tvResult)
         tvTodoStats = findViewById(R.id.tvTodoStats)
         tvServerMini = findViewById(R.id.tvServerMini)
+        tvKeepAliveMini = findViewById(R.id.tvKeepAliveMini)
+        tvSyncMini = findViewById(R.id.tvSyncMini)
         tabPending = findViewById(R.id.tabPending)
         tabDone = findViewById(R.id.tabDone)
         tabDeleted = findViewById(R.id.tabDeleted)
+        tabIndicatorRow = findViewById(R.id.todoTabIndicatorRow)
+        tabIndicator = findViewById(R.id.todoTabIndicator)
         tvCaptureStats = findViewById(R.id.tvCaptureStats)
         tvPermStatus = findViewById(R.id.tvPermStatus)
         linearTodos = findViewById(R.id.linearTodos)
+        scrollRoot = findViewById(R.id.scrollRoot)
         linearCaptured = findViewById(R.id.linearCaptured)
         etApiKey = findViewById(R.id.etApiKey)
         etBaseUrl = findViewById(R.id.etBaseUrl)
@@ -110,13 +151,26 @@ class MainActivity : AppCompatActivity() {
         etServerClientId = findViewById(R.id.etServerClientId)
         etP12Password = findViewById(R.id.etP12Password)
         cbServerEnabled = findViewById(R.id.cbServerEnabled)
+        cbPerTodoNotify = findViewById(R.id.cbPerTodoNotify)
+        cbPerTodoNotify.isChecked = AppPrefs.perTodoNotify(this)
+        cbPerTodoNotify.setOnCheckedChangeListener { _, enabled ->
+            AppPrefs.savePerTodoNotify(this, enabled)
+            if (!enabled) TodoNotifier.clearNewAlert(this)
+            TodoNotifier.refreshSummary(this, store.loadTodos())
+        }
+        cbTripleTapCheck = findViewById(R.id.cbTripleTapCheck)
+        cbTripleTapCheck.isChecked = AppPrefs.tripleTapCheck(this)
+        cbTripleTapCheck.setOnCheckedChangeListener { _, enabled ->
+            AppPrefs.saveTripleTapCheck(this, enabled)
+            refresh()
+        }
 
         tvTitle.text = ""
-        tvTitle.setOnClickListener { refreshBalance() }
+        tvBalance.setOnClickListener { refreshBalance() }
         @Suppress("DEPRECATION")
         val pi = packageManager.getPackageInfo(packageName, 0)
-        tvDate.text = SimpleDateFormat("M月d日 EEEE", Locale.CHINA).format(Date()) +
-            "  ·  v${pi.versionName}"
+        tvDate.text = SimpleDateFormat("M月d日 EEEE", Locale.CHINA).format(Date())
+        tvAboutVersion.text = "版本：v${pi.versionName}"
         updateTitle()
         refreshBalance()
         SyncCoordinator.onSyncComplete = { if (!isFinishing && !isDestroyed) refresh() }
@@ -141,11 +195,49 @@ class MainActivity : AppCompatActivity() {
         cbServerEnabled.isChecked = AppPrefs.serverEnabled(this)
 
         tvServerMini.setOnClickListener { syncNow() }
+        tvSyncMini.setOnClickListener { syncNow() }
+        tvKeepAliveMini.setOnClickListener { showPermDialog() }
 
-        // 待办三页切换：待办 / 已完成 / 已删除
-        tabPending.setOnClickListener { todoTab = 0; refresh() }
-        tabDone.setOnClickListener { todoTab = 1; refresh() }
-        tabDeleted.setOnClickListener { todoTab = 2; refresh() }
+        // 待办三页切换：页签点击与页面任意位置左右滑动共用一个轻量动画切换
+        tabPending.setOnClickListener { switchTodoTab(0) }
+        tabDone.setOnClickListener { switchTodoTab(1) }
+        tabDeleted.setOnClickListener { switchTodoTab(2) }
+        val flingThreshold = 56f * resources.displayMetrics.density
+        val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
+        var downX = 0f
+        var downY = 0f
+        var swallowingSwipe = false
+        swipeDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
+                if (currentTab != 0 || tabSwitching || e1 == null) return false
+                val dx = e2.x - e1.x
+                val dy = e2.y - e1.y
+                if (abs(dx) < flingThreshold || abs(dx) <= abs(dy) * 1.4f) return false
+                // 三页首尾相接：持续朝同一方向滑可 待办→已完成→已删除→待办 无限循环
+                val delta = if (dx < 0) 1 else -1
+                switchTodoTab((todoTab + delta + 3) % 3, delta)
+                return true
+            }
+        })
+        scrollRoot.setOnTouchListener { _, ev ->
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = ev.x
+                    downY = ev.y
+                    swallowingSwipe = false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (!swallowingSwipe) {
+                        val dx = abs(ev.x - downX)
+                        val dy = abs(ev.y - downY)
+                        if (dx > touchSlop && dx > dy * 1.4f) swallowingSwipe = true
+                    }
+                }
+            }
+            swipeDetector.onTouchEvent(ev)
+            // 水平滑动期间消费事件，避免下层卡片误触「整行点击勾选」或「长按删除菜单」
+            swallowingSwipe
+        }
 
         // 左上角返回箭头：从设置/采集流水回到「我的一天」
         btnBack.setOnClickListener { showTab(0) }
@@ -171,6 +263,20 @@ class MainActivity : AppCompatActivity() {
                     R.id.menu_home -> showTab(0)
                     R.id.menu_capture -> showTab(1)
                     R.id.menu_settings -> showTab(2)
+                    R.id.menu_log -> {
+                        val tv = TextView(this).apply {
+                            text = store.readLog()
+                            textSize = 11f
+                            setTextColor(Color.parseColor("#37474F"))
+                            setPadding(20, 12, 20, 12)
+                        }
+                        val scroll = android.widget.ScrollView(this).apply { addView(tv) }
+                        AlertDialog.Builder(this)
+                            .setTitle("整理与保活日志")
+                            .setView(scroll)
+                            .setPositiveButton("关闭", null)
+                            .show()
+                    }
                     R.id.menu_clear_done -> {
                         store.clearDoneTodos()
                         Toast.makeText(this, "已将已完成任务移到「已删除」，可随时恢复", Toast.LENGTH_SHORT).show()
@@ -330,6 +436,57 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** 待办/已完成/已删除三页轻量切换：只动画平移和透明度，不重建截图、不触发布局重排。 */
+    private fun switchTodoTab(next: Int, dir: Int = 0) {
+        if (next == todoTab) { refresh(); return }
+        if (tabSwitching) return
+        // 循环滑动时页号可能绕回，动画方向仍以手势方向为准
+        val slideDir = if (dir != 0) dir else (if (next > todoTab) 1 else -1)
+        tabSwitching = true
+        // 指示条与内容同步滑动（仅平移一个 View）
+        tabIndicatorRow.post { updateTabIndicator(true, next) }
+        val shift = 36f * resources.displayMetrics.density
+        linearTodos.animate().cancel()
+        linearTodos.animate()
+            .translationX(slideDir * shift)
+            .alpha(0f)
+            .setDuration(110L)
+            .setInterpolator(AccelerateInterpolator())
+            .withEndAction {
+                if (isFinishing || isDestroyed) {
+                    tabSwitching = false
+                    return@withEndAction
+                }
+                todoTab = next
+                linearTodos.translationX = -slideDir * shift
+                refresh(forTabSwitch = true)
+                linearTodos.animate()
+                    .translationX(0f)
+                    .alpha(1f)
+                    .setDuration(150L)
+                    .setInterpolator(DecelerateInterpolator())
+                    .withEndAction { tabSwitching = false }
+                    .start()
+            }
+            .start()
+    }
+
+    /** 页签指示条：仅平移一个 2dp View，随翻页/点击平滑移动。 */
+    private fun updateTabIndicator(animated: Boolean, index: Int = todoTab) {
+        val rowW = tabIndicatorRow.width
+        if (rowW <= 0) {
+            if (tabIndicatorRow.isShown) tabIndicatorRow.post { updateTabIndicator(animated, index) }
+            return
+        }
+        val target = index * (rowW / 3f)
+        if (animated) {
+            tabIndicator.animate().translationX(target).setDuration(160L)
+                .setInterpolator(DecelerateInterpolator()).start()
+        } else {
+            tabIndicator.translationX = target
+        }
+    }
+
     private fun showTab(idx: Int) {
         currentTab = idx
         if (idx == 0) markViewed()
@@ -341,16 +498,53 @@ class MainActivity : AppCompatActivity() {
         updateTitle()
     }
 
+    /** 「关于本应用」里的公众号/赞赏二维码弹窗，支持长按识别或保存图片。 */
+    private fun showQrDialog(title: String, resId: Int, tip: String) {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(24, 20, 24, 20)
+        }
+        box.addView(TextView(this).apply {
+            text = title
+            textSize = 16f
+            setTextColor(Color.parseColor("#1F2933"))
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER
+        })
+        val qrWidth = (240f * resources.displayMetrics.density).toInt()
+        box.addView(ImageView(this).apply {
+            setImageResource(resId)
+            adjustViewBounds = true
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = LinearLayout.LayoutParams(qrWidth, LinearLayout.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = 14; bottomMargin = 10 }
+        })
+        box.addView(TextView(this).apply {
+            text = tip
+            textSize = 12f
+            setTextColor(Color.parseColor("#6B7A8A"))
+            gravity = Gravity.CENTER
+        })
+        val scroll = android.widget.ScrollView(this).apply { addView(box) }
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(scroll)
+            .setPositiveButton("关闭", null)
+            .show()
+    }
+
     private fun updateTitle() {
         val base = when (currentTab) {
             1 -> "采集流水"
             2 -> "权限与设置"
             else -> "我的一天"
         }
-        tvTitle.text = if (balanceText.isNotBlank()) "$base  $balanceText" else base
+        tvTitle.text = base
+        tvBalance.text = balanceText
     }
 
-    /** 用本地 Key 直连 DeepSeek 查询余额并显示在「我的一天」标题后；点击标题可手动刷新。 */
+    /** 用本地 Key 直连 DeepSeek 查询余额并显示在日期行右侧；点击余额可手动刷新。 */
     private fun refreshBalance() {
         Thread {
             val (ok, raw, low) = try { BalanceClient.query(this) }
@@ -659,37 +853,65 @@ class MainActivity : AppCompatActivity() {
 
     private fun cardParams(): LinearLayout.LayoutParams =
         LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            .apply { bottomMargin = 7 }
+            .apply { bottomMargin = 8 }
 
-    private fun refresh() {
-        val missing = missingPerms()
-        if (missing.isEmpty()) {
-            permCard.visibility = View.GONE
-        } else {
-            permCard.visibility = View.VISIBLE
-            tvPermHint.text = "待开启：" + missing.joinToString("、") { it.first }
+    /** forTabSwitch=true 时只更新列表与页签，跳过权限 IPC、SQLite 日志与同步状态刷新，保证切页满帧。 */
+    private fun refresh(forTabSwitch: Boolean = false) {
+        val okColor = Color.parseColor("#2E7D32")
+        val badColor = Color.parseColor("#C0392B")
+        val active = Color.parseColor("#1E7FB8")
+        val inactive = Color.parseColor("#8A97A5")
+        if (!forTabSwitch) {
+            val missing = missingPerms()
+            if (missing.isEmpty()) {
+                permCard.visibility = View.GONE
+            } else {
+                permCard.visibility = View.VISIBLE
+                tvPermHint.text = "待开启：" + missing.joinToString("、") { it.first }
+            }
+            val a11yOn = a11yOn()
+            val notifyOk = notifyOn()
+            val batteryOk = batteryIgnored()
+            val a11yText = if (!a11yOn) "未开" else if (WeComAccessibilityService.connected) "已开·运行中" else "已开·未连接"
+            tvPermStatus.text = "无障碍 $a11yText ｜ 通知使用权 ${if (notifyOk) "已开" else "未开"} ｜ 电池白名单 ${if (batteryOk) "已开" else "未开"}"
+            // 首页第一行三列：无障碍 通知 电池（逐项着色）｜待补传/待同步｜群晖在线，绿色=OK 红色=有问题
+            val statusText = SpannableStringBuilder()
+            fun appendStatus(label: String, ok: Boolean) {
+                val start = statusText.length
+                if (start > 0) statusText.append("  ")
+                statusText.append(label)
+                statusText.setSpan(ForegroundColorSpan(if (ok) okColor else badColor),
+                    start, statusText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            appendStatus("无障碍", a11yOn && WeComAccessibilityService.connected)
+            appendStatus("通知", notifyOk)
+            appendStatus("电池", batteryOk)
+            tvKeepAliveMini.text = statusText
+
+            val pendingUpload = store.pendingUploadCount()
+            val pendingChanges = store.pendingDoneChanges().length()
+            tvSyncMini.text = "待补传$pendingUpload · 待同步$pendingChanges"
+            tvSyncMini.setTextColor(if (pendingUpload == 0 && pendingChanges == 0) okColor else badColor)
+            val lastStatus = AppPrefs.lastServerStatus(this)
+            val online = AppPrefs.serverEnabled(this) && !lastStatus.startsWith("离线") &&
+                !lastStatus.startsWith("未启用") && !lastStatus.startsWith("上传失败") &&
+                !lastStatus.startsWith("拉取失败") && lastStatus != "未检测"
+            tvServerMini.text = if (online) "群晖在线" else "群晖离线"
+            tvServerMini.setTextColor(if (online) okColor else badColor)
+            tvServerStatus.text = "群晖：${lastStatus} ｜ 地址：${AppPrefs.serverBaseUrl(this)}"
+            updateTabIndicator(false)
+            todoPageCache.fill(null)
         }
-        val a11yText = if (!a11yOn()) "未开" else if (WeComAccessibilityService.connected) "已开·运行中" else "已开·未连接"
-        tvPermStatus.text = "无障碍 $a11yText ｜ 通知使用权 ${if (notifyOn()) "已开" else "未开"} ｜ 电池白名单 ${if (batteryIgnored()) "已开" else "未开"}"
 
         val todos = store.loadTodos()
-        store.appendLog("界面读库 ${todos.map { "${it.mark.take(12)}:done=${it.done},del=${it.deleted}" }}")
+        if (!forTabSwitch) {
+            store.appendLog("界面读库 ${todos.map { "${it.mark.take(12)}:done=${it.done},del=${it.deleted}" }}")
+        }
         val (pending, done, deleted) = TodoItem.split(todos)
-        val pCount = store.pendingCount()
-        tvTodoStats.text = "待办 ${pending.size} · 已完成 ${done.size} · 已删除 ${deleted.size} · 待整理 $pCount · 待补传 ${store.pendingUploadCount()} · 待同步变更 ${store.pendingDoneChanges().length()}"
-        val lastStatus = AppPrefs.lastServerStatus(this)
-        val online = AppPrefs.serverEnabled(this) && !lastStatus.startsWith("离线") &&
-            !lastStatus.startsWith("未启用") && !lastStatus.startsWith("上传失败") &&
-            !lastStatus.startsWith("拉取失败") && lastStatus != "未检测"
-        tvServerMini.text = if (online) "● 群晖在线（mTLS）" else "○ 群晖离线（点击重连）"
-        tvServerMini.setTextColor(Color.parseColor(if (online) "#2E7D32" else "#8A97A5"))
-        tvServerStatus.text = "群晖：${lastStatus} ｜ 地址：${AppPrefs.serverBaseUrl(this)}"
-
+        tvTodoStats.visibility = View.GONE
         tabPending.text = "待办 (${pending.size})"
         tabDone.text = "已完成 (${done.size})"
         tabDeleted.text = "已删除 (${deleted.size})"
-        val active = Color.parseColor("#1E7FB8")
-        val inactive = Color.parseColor("#8A97A5")
         tabPending.setTextColor(if (todoTab == 0) active else inactive)
         tabDone.setTextColor(if (todoTab == 1) active else inactive)
         tabDeleted.setTextColor(if (todoTab == 2) active else inactive)
@@ -702,52 +924,94 @@ class MainActivity : AppCompatActivity() {
             2 -> deleted
             else -> pending
         }
-        // 关键：先摘掉旧 CheckBox 监听再移除视图，防止 removeAllViews 触发 onCheckedChanged 把刚勾的状态改回
-        for (i in 0 until linearTodos.childCount) {
-            val row = linearTodos.getChildAt(i)
-            if (row is LinearLayout) {
-                for (j in 0 until row.childCount) {
-                    (row.getChildAt(j) as? CheckBox)?.setOnCheckedChangeListener(null)
-                }
+        var page = todoPageCache[todoTab]
+        if (page == null) {
+            page = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             }
+            buildTodoCards(page, visible, todoTab, active)
+            todoPageCache[todoTab] = page
         }
-        linearTodos.removeAllViews()
+        if (linearTodos.childCount != 1 || linearTodos.getChildAt(0) !== page) {
+            linearTodos.removeAllViews()
+            linearTodos.addView(page)
+        }
+        if (!forTabSwitch) refreshCaptured()
+    }
+
+    /** 首次进入某页或数据变化时构建该页卡片；切页时直接复用缓存 View。 */
+    private fun buildTodoCards(page: LinearLayout, visible: List<TodoItem>, tabIndex: Int, active: Int) {
+        val isDeleted = tabIndex == 2
+        val isDone = tabIndex == 1
         if (visible.isEmpty()) {
-            val empty = TextView(this).apply {
-                text = when (todoTab) {
+            val empty = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setBackgroundResource(R.drawable.card_bg)
+                setPadding(16, 28, 16, 28)
+                layoutParams = cardParams()
+            }
+            empty.addView(TextView(this).apply {
+                text = "＋"
+                textSize = 30f
+                setTextColor(Color.parseColor("#C5D4E0"))
+            })
+            empty.addView(TextView(this).apply {
+                text = when (tabIndex) {
                     1 -> "还没有已完成的待办"
                     2 -> "还没有已删除的待办"
-                    else -> "暂无待办"
+                    else -> "暂无待办 · 点右下角 ＋ 手动添加"
                 }
                 textSize = 13f
                 setTextColor(Color.parseColor("#9AA7B4"))
-                setPadding(16, 24, 16, 24)
-                layoutParams = cardParams()
-            }
-            linearTodos.addView(empty)
+                setPadding(0, 8, 0, 0)
+            })
+            page.addView(empty)
         }
         // 各页内部按「待完成时间降序、无则按采集时间降序」显示（TodoItem.split 已排序）
         for (t in visible) {
-            val isDeleted = todoTab == 2
-            val isDone = todoTab == 1
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setBackgroundResource(R.drawable.card_bg)
-                setPadding(10, 10, 12, 10)
+                setPadding(14, 11, 14, 11)
                 layoutParams = cardParams()
             }
             if (!isDeleted) {
                 val cb = CheckBox(this).apply {
                     isChecked = t.done
-                    setPadding(0, 0, 6, 0)
+                    setPadding(0, 0, 8, 0)
                 }
                 cb.setOnCheckedChangeListener { _, checked ->
                     store.setTodoDone(t.id, checked)
-                    if (checked) CalendarSync.removeTodo(this, t)
-                    // 勾选后自动移到「已完成」，取消勾选回到「待办」，并立即同步到群晖
-                    refresh()
-                    SyncCoordinator.pushDoneAsync(this, t.id, checked)
+                    if (checked) CalendarSync.removeTodo(this@MainActivity, t)
+                    SyncCoordinator.pushDoneAsync(this@MainActivity, t.id, checked)
+                    // 勾选/取消后先淡出再移动页签，过渡顺滑（只改 alpha，不重建截图）
+                    row.isEnabled = false
+                    cb.isEnabled = false
+                    row.animate().alpha(0f).setDuration(120L)
+                        .setInterpolator(AccelerateInterpolator())
+                        .withEndAction {
+                            if (!this@MainActivity.isFinishing && !this@MainActivity.isDestroyed) {
+                                this@MainActivity.refresh()
+                            }
+                        }.start()
+                }
+                // 默认只点方框勾选；开启开关后快速连点卡片三次也可勾选
+                if (AppPrefs.tripleTapCheck(this@MainActivity)) {
+                    var tapCount = 0
+                    var lastTapMs = 0L
+                    row.setOnClickListener {
+                        val now = System.currentTimeMillis()
+                        tapCount = if (now - lastTapMs <= 450L) tapCount + 1 else 1
+                        lastTapMs = now
+                        if (tapCount >= 3) {
+                            tapCount = 0
+                            cb.isChecked = !cb.isChecked
+                        }
+                    }
                 }
                 row.addView(cb)
             }
@@ -755,18 +1019,26 @@ class MainActivity : AppCompatActivity() {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
+            if (t.dueTime.isNotBlank()) {
+                textBox.addView(TextView(this).apply {
+                    text = t.dueTime
+                    textSize = 10.5f
+                    setTextColor(Color.parseColor(if (isDone || isDeleted) "#9AA7B4" else "#1E7FB8"))
+                    setBackgroundResource(R.drawable.tag_bg)
+                    setPadding(8, 2, 8, 2)
+                })
+            }
             val main = TextView(this).apply {
-                // 显示格式：完成时间 事项
-                text = t.displayText
+                text = t.text
                 textSize = 15f
                 setTextColor(if (isDone || isDeleted) Color.parseColor("#9AA7B4") else Color.parseColor("#1F2933"))
                 if (isDone || isDeleted) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
             }
             val sub = TextView(this).apply {
                 text = if (t.source.isBlank()) t.time else "${t.source} · ${t.time}"
-                textSize = 11.5f
-                setTextColor(Color.parseColor("#8A97A5"))
-                setPadding(0, 3, 0, 0)
+                textSize = 11f
+                setTextColor(Color.parseColor("#9AA7B4"))
+                setPadding(0, 4, 0, 0)
             }
             textBox.addView(main)
             textBox.addView(sub)
@@ -818,9 +1090,11 @@ class MainActivity : AppCompatActivity() {
                 popup.show()
                 true
             }
-            linearTodos.addView(row)
+            page.addView(row)
         }
+    }
 
+    private fun refreshCaptured() {
         val captured = store.loadCaptured().reversed()
         tvCaptureStats.text = "本地采集 ${captured.size} 条（上限 ${LocalStore.MAX_CAPTURED} 条，日志不记正文）"
         linearCaptured.removeAllViews()

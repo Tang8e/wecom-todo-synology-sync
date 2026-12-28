@@ -1,0 +1,12 @@
+WeCom Todo · Synology Sync / 企业微信待办 · 群晖协同版
+Copyright 2026 躺师傅学会了摸爬滚打
+
+Author / 作者：躺师傅学会了摸爬滚打
+Source / 项目地址：https://github.com/Tang8e/wecom-todo-synology-sync
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+本项目遵循 Apache License 2.0 开源协议，详见 LICENSE 文件。
+
+Scope / 适用范围：
+本许可仅覆盖本仓库分发的自有源代码，不覆盖未随仓库分发的上游企业微信采集/解密工具。
+Those upstream tools are obtained separately and remain subject to their own terms.
