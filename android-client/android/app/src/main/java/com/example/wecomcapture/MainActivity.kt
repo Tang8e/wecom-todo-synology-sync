@@ -58,6 +58,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var permCard: LinearLayout
     private lateinit var tvPermHint: TextView
     private lateinit var panelTodo: LinearLayout
+    private lateinit var fixedTodoHeader: LinearLayout
     private lateinit var panelCapture: LinearLayout
     private lateinit var panelSettings: LinearLayout
     private lateinit var tvResult: TextView
@@ -119,6 +120,7 @@ class MainActivity : AppCompatActivity() {
         permCard = findViewById(R.id.permCard)
         tvPermHint = findViewById(R.id.tvPermHint)
         panelTodo = findViewById(R.id.panelTodo)
+        fixedTodoHeader = findViewById(R.id.fixedTodoHeader)
         panelCapture = findViewById(R.id.panelCapture)
         panelSettings = findViewById(R.id.panelSettings)
         tvResult = findViewById(R.id.tvResult)
@@ -475,6 +477,7 @@ class MainActivity : AppCompatActivity() {
         panelCapture.visibility = if (idx == 1) View.VISIBLE else View.GONE
         panelSettings.visibility = if (idx == 2) View.VISIBLE else View.GONE
         fabTriage.visibility = if (idx == 0) View.VISIBLE else View.GONE
+        fixedTodoHeader.visibility = if (idx == 0) View.VISIBLE else View.GONE
         updateTitle()
     }
 
