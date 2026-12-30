@@ -22,22 +22,11 @@
 
 ## ✨ Features
 
-- Three tabs: **Pending / Done / Deleted**, reversible check & restore, sorted by due time then capture time
-- Edit todo text & completion time (date/time picker); completion time shown as a separate light-blue tag above the text
-- `mk1` / `mc1` local markers, `@所有人` stripped anywhere, near-duplicate messages collapsed
-- Online: server-side DeepSeek triage · Offline: local DeepSeek triage + auto backfill
-- Online mode + local-mode DeepSeek already-sent ledger, no duplicate calls on reconnect
-- Base date (YYYY-MM-DD) chosen on first run; content before it is never synced
-- SSE instant sync + heartbeat + zombie cleanup + daily backup + bounded retention
-- New-todo alerts: PC flash + sound + hover-to-clear; Android persistent summary or one notification per todo (sorted); cross-client seen state
-- Android long-press menu (Edit / Calendar / Delete), system calendar sync, local-key balance display
-- Android three-page swipe loop (Pending / Done / Deleted) with pinned status row & tabs, lightweight translate/alpha animation
-- Notification display switch (summary vs one notification per todo) and checkbox-only / optional triple-tap check
-- Three-tier `state_changed_at` arbitration + `POST /api/todos/sync` full-state merge; base-date filtered display & stale-todo cleanup
-- Self-sent messages excluded (right-side bubble + notification sender), sender backfill, `[a11y]` / `[alive]` capture & keep-alive diagnostics
-- All three tiers use relational SQLite (no JSON text columns), WAL + cross-process locking
-- PC floating window: click `-` to collapse, click status to sync (`✓` feedback); collapse/expand keeps exact position without drifting; startup/stop scripts auto-exit on success; no built-in sample data
-- mTLS 1.2+, certificate SAN verification, SHA-256 fingerprint allowlist, rate limiting
+- **Three tiers, online or offline**: PC and Android capture chat messages read-only; when the Synology server is reachable, DeepSeek triages centrally and distributes todos, otherwise each client triages locally and backfills on reconnect
+- **Encrypted and consistent**: mTLS with a client certificate fingerprint allowlist; SSE instant sync and last-state-change arbitration keep check, edit, and delete states from reverting or calling the model twice
+- **Practical todo management**: reversible Pending / Done / Deleted tabs, editable text and completion time, system calendar sync, a persistent PC floating window, and Android notifications as either a summary or one per todo
+- **Clean deduplication and boundaries**: local markers deduplicate records, near-duplicate messages across groups are merged, and a base date filters out older content
+- **Resilient Android capture**: notification listening and Accessibility screen text work as complementary channels, falling back to `event.source` and event text when the view tree is unavailable; self-sent messages are excluded by bubble position, senders are backfilled, and UI noise is filtered out
 
 ---
 
@@ -59,9 +48,7 @@
 
 **PC — Floating Window (three tabs + Synology status) and collapsed To-do tab**
 
-![](assets/image-20261230-194935-bb53f99e.png)
-
-![](assets/image-20261230-194935-e806a943.png)
+![](assets/pc-floating-combined.png)
 
 **PC — Collect & Sync Log**
 
