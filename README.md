@@ -1,20 +1,12 @@
-# WeCom Todo · Synology Sync
+# WeCom Todo · Synology Sync / 企业微信待办 · 群晖协同版
 
-# 企业微信待办 · 群晖协同版
-
-![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python\&logoColor=white)
-
-![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android\&logoColor=white)
-
-![JDK](https://img.shields.io/badge/JDK-17-ED8B00?logo=openjdk\&logoColor=white)
-
-![Gradle](https://img.shields.io/badge/Gradle-8.7-02303A?logo=gradle\&logoColor=white)
-
-![TLS](https://img.shields.io/badge/mTLS-TLS%201.2%2B-059669)
-
-![SQLite](https://img.shields.io/badge/SQLite-Relational-003B57?logo=sqlite\&logoColor=white)
-
-![DeepSeek](https://img.shields.io/badge/DeepSeek-deepseek--chat-4D6BFE)
+[![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
+[![JDK](https://img.shields.io/badge/JDK-17-ED8B00?logo=openjdk&logoColor=white)](https://adoptium.net/)
+[![Gradle](https://img.shields.io/badge/Gradle-8.7-02303A?logo=gradle&logoColor=white)](https://gradle.org/)
+[![TLS](https://img.shields.io/badge/mTLS-TLS%201.2%2B-059669)](https://en.wikipedia.org/wiki/Mutual_authentication)
+[![SQLite](https://img.shields.io/badge/SQLite-Relational-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![DeepSeek](https://img.shields.io/badge/DeepSeek-deepseek--chat-4D6BFE)](https://api.deepseek.com/)
 
 > **EN** — A three-tier (PC / Android / Synology Docker) WeCom todo collaboration system: read-only local chat capture, DeepSeek-powered todo extraction, mTLS-encrypted sync, SSE real-time updates, and SQLite relational storage on every tier.
 >
@@ -27,7 +19,7 @@
 | English                                                                                                                                                                                                   | 中文                                                                 |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | Three tabs: **Pending / Done / Deleted**, reversible check & restore, sorted by due time then capture time                                                                                                | **待办 / 已完成 / 已删除** 三页，勾选与删除可逆、可恢复，按完成时间降序、采集时间兜底排序                 |
-| Edit todo text & completion time (date/time picker); display as `completion time + text`                                                                                                                  | 可编辑正文与完成时间（日期时间选择器），按「完成时间 事项」显示                                   |
+| Edit todo text & completion time (date/time picker); completion time shown as a separate tag above the text                                                                                               | 可编辑正文与完成时间（日期时间选择器），完成时间独立成浅蓝小标签，正文只留事项                              |
 | `mk1` / `mc1` local markers, `@所有人` stripped anywhere, near-duplicate messages collapsed                                                                                                                  | 本地 `mk1` / `mc1` 标记，任意位置去除 `@所有人`，跨群近似正文按一条算                       |
 | Online: server-side DeepSeek triage · Offline: local DeepSeek triage + auto backfill                                                                                                                      | 在线由群晖统一 DeepSeek 整理，离线本机整理并联网自动补传                                  |
 | Online mode + local-mode DeepSeek already-sent ledger, no duplicate calls on reconnect                                                                                                                    | 在线/离线双账本，重连或重启服务不会重复调用 DeepSeek                                    |
@@ -38,6 +30,10 @@
 | All three tiers use relational SQLite (no JSON text columns), WAL + cross-process locking                                                                                                                 | 三端全部关系化 SQLite（无 JSON 文本列），WAL + 跨进程锁                              |
 | PC floating window: click `-` to collapse, click status to sync (`✓` feedback); collapse/expand keeps exact position without drifting; startup/stop scripts auto-exit on success; no built-in sample data | 电脑端浮窗点 `-` 收起、点群晖状态同步（`✓` 提示）；收起/展开保持原位不累积下移；启动/停止脚本正常自动退出；无内置示例数据 |
 | mTLS 1.2+, certificate SAN verification, SHA-256 fingerprint allowlist, rate limiting                                                                                                                     | mTLS 1.2+ 双向证书、SAN 主机名校验、SHA-256 指纹白名单、速率限制                        |
+| Android three-page swipe loop (Pending / Done / Deleted) with pinned status row & tabs, lightweight translate/alpha animation | 手机端三页左右滑动无限循环切换，状态行与页签固定不随列表滚动，轻量位移动画 |
+| Notification display switch (summary vs one notification per todo with `sortKey` ordering) and checkbox-only / optional triple-tap check | 通知展示方式开关（汇总 / 每条待办单独一条并排序）与勾选方式（点方框 / 可选三连击） |
+| Three-tier `state_changed_at` arbitration + `POST /api/todos/sync` full-state merge; base-date filtered display & stale-todo cleanup | 三端按最后状态变动时间仲裁状态、`/api/todos/sync` 全量合并；按基准日过滤展示与清理旧待办 |
+| Self-sent messages excluded (right-side bubble + notification sender), sender backfill, `[a11y]`/`[alive]` diagnostics | 排除自己发送的消息（右侧气泡 + 通知发送人）、发送人回填、`[a11y]`/`[alive]` 采集与保活诊断 |
 
 ---
 
@@ -55,13 +51,13 @@
 
 ![SQLite Schema](docs/images/schema.svg)
 
-### 📸 Real Screenshots / 真实界面截图（已自动裁切与打码）
+### 📸 Real Screenshots / 真实界面截图
 
 **PC — Floating Window / 电脑端浮窗（三页待办 + 群晖在线）**
 
-![](assets/image-20261230-192322-8cce0fa6.png)
+![PC Floating Window](assets/image-20261230-192322-8cce0fa6.png)
 
-![](assets/image-20261230-192322-f8b370e2.png)
+![PC Floating Tab](assets/image-20261230-192322-f8b370e2.png)
 
 **PC — Collect & Sync Log / 电脑端采集与同步日志**
 
@@ -69,9 +65,7 @@
 
 **Android — My Day / 手机端「我的一天」主页面**
 
->
-
-![](assets/image-20261230-192404-534fc3d2.jpg)
+![Android Home](assets/image-20261230-192404-534fc3d2.jpg)
 
 ---
 
@@ -163,9 +157,11 @@ Full version tables: [`OPENSOURCE.md`](OPENSOURCE.md) §5 · 完整版本表：[
 
 ## 🔒 Open-Source Notice / 开源说明
 
-**EN** — This repository is a sanitized release: **no** private keys, certificates, API keys, WeCom database keys, decrypted chat databases, runtime SQLite databases, logs, compiled APKs, Docker images, or personal data. Upstream collector scripts (which declare no open-source license) are **not redistributed**; obtain them yourself per [`PLACE_TOOLS_HERE.md`](pc-client/collector/tools/PLACE_TOOLS_HERE.md). Distributed under Apache-2.0; derivative works must retain [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) and state modifications.
+**EN** — This repository is a sanitized release: **no** private keys, certificates, API keys, WeCom database keys, decrypted chat databases, runtime SQLite databases, logs, compiled APKs, Docker images, or personal data. Screenshots voluntarily provided by the author in this README are excluded from that guarantee and may contain real interface text. Upstream collector scripts (which declare no open-source license) are **not redistributed**; obtain them yourself per [`PLACE_TOOLS_HERE.md`](pc-client/collector/tools/PLACE_TOOLS_HERE.md). Distributed under Apache-2.0; derivative works must retain [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) and state modifications.
 
-**中文** — 本仓库为脱敏开源版：**不含**任何私钥、证书、API Key、企业微信密钥、解密聊天库、运行数据库、日志、APK、Docker 镜像或个人数据。上游采集脚本未声明开源许可证，**未随仓库分发**，请按 [`PLACE_TOOLS_HERE.md`](pc-client/collector/tools/PLACE_TOOLS_HERE.md) 自行获取。本仓库自有代码以 Apache-2.0 发布；衍生作品需保留 [`LICENSE`](LICENSE) 与 [`NOTICE`](NOTICE) 并标注修改。
+**中文** — 本仓库为脱敏开源版：**不含**任何私钥、证书、API Key、企业微信密钥、解密聊天库、运行数据库、日志、APK、Docker 镜像或个人数据；README 中由作者主动提供的界面截图除外，可能包含真实界面文字。上游采集脚本未声明开源许可证，**未随仓库分发**，请按 [`PLACE_TOOLS_HERE.md`](pc-client/collector/tools/PLACE_TOOLS_HERE.md) 自行获取。本仓库自有代码以 Apache-2.0 发布；衍生作品需保留 [`LICENSE`](LICENSE) 与 [`NOTICE`](NOTICE) 并标注修改。
+
+---
 
 ## ⚠️ Disclaimer / 免责声明
 
