@@ -2,13 +2,19 @@
 
 中文 ｜ [English](README_EN.md)
 
-[![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
-[![JDK](https://img.shields.io/badge/JDK-17-ED8B00?logo=openjdk&logoColor=white)](https://adoptium.net/)
-[![Gradle](https://img.shields.io/badge/Gradle-8.7-02303A?logo=gradle&logoColor=white)](https://gradle.org/)
-[![TLS](https://img.shields.io/badge/mTLS-TLS%201.2%2B-059669)](https://en.wikipedia.org/wiki/Mutual_authentication)
-[![SQLite](https://img.shields.io/badge/SQLite-Relational-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-[![DeepSeek](https://img.shields.io/badge/DeepSeek-deepseek--chat-4D6BFE)](https://api.deepseek.com/)
+![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python\&logoColor=white)
+
+![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android\&logoColor=white)
+
+![JDK](https://img.shields.io/badge/JDK-17-ED8B00?logo=openjdk\&logoColor=white)
+
+![Gradle](https://img.shields.io/badge/Gradle-8.7-02303A?logo=gradle\&logoColor=white)
+
+![TLS](https://img.shields.io/badge/mTLS-TLS%201.2%2B-059669)
+
+![SQLite](https://img.shields.io/badge/SQLite-Relational-003B57?logo=sqlite\&logoColor=white)
+
+![DeepSeek](https://img.shields.io/badge/DeepSeek-deepseek--chat-4D6BFE)
 
 > A three-tier (PC / Android / Synology Docker) WeCom todo collaboration system: read-only local chat capture, DeepSeek-powered todo extraction, mTLS-encrypted sync, SSE real-time updates, and SQLite relational storage on every tier.
 
@@ -49,20 +55,13 @@
 
 ![Relational SQLite Schema](docs/images/en/schema.svg)
 
-### UI Overview (sample data, no real todos)
-
-![UI Overview](docs/images/en/ui-overview.svg)
-
 ### 📸 Real Screenshots
 
 **PC — Floating Window (three tabs + Synology status) and collapsed To-do tab**
 
-<table>
-  <tr>
-    <td width="62%" valign="middle"><img src="assets/pc-floating-main.png" alt="PC Floating Window (three tabs + Synology status)" width="100%"/></td>
-    <td width="38%" valign="middle"><img src="assets/pc-floating-tab.png" alt="Collapsed To-do tab" width="100%"/></td>
-  </tr>
-</table>
+![](assets/image-20261230-194935-bb53f99e.png)
+
+![](assets/image-20261230-194935-e806a943.png)
 
 **PC — Collect & Sync Log**
 
@@ -110,12 +109,12 @@ Open **TCP 60443** on the NAS.
 
 ## 🧩 Requirements
 
-| Tier | Requirements |
-|---|---|
-| Server | Synology Container Manager (DSM 7.x) / Docker Compose v2, `python:3.12-slim`, TCP 60443 |
-| PC | Windows 10/11 + Administrator, Python 3.12+, `pycryptodome>=3.19,<4`, `zstandard>=0.22,<1`, WeCom desktop logged in |
-| Android | Android 8.0+ (minSdk 26 / targetSdk 34), JDK 17, Gradle 8.7, AGP 8.5.2, Kotlin 1.9.24, ASCII-only build path |
-| Common | DeepSeek API key (`deepseek-chat`), TLS 1.2+, `openssl` with `PBE-SHA1-3DES` + `sha1` MAC |
+| Tier    | Requirements                                                                                                          |
+| ------- | --------------------------------------------------------------------------------------------------------------------- |
+| Server  | Synology Container Manager (DSM 7.x) / Docker Compose v2, `python:3.12-slim`, TCP 60443                             |
+| PC      | Windows 10/11 + Administrator, Python 3.12+, `pycryptodome>=3.19,<4`, `zstandard>=0.22,<1`, WeCom desktop logged in |
+| Android | Android 8.0+ (minSdk 26 / targetSdk 34), JDK 17, Gradle 8.7, AGP 8.5.2, Kotlin 1.9.24, ASCII-only build path        |
+| Common  | DeepSeek API key (`deepseek-chat`), TLS 1.2+, `openssl` with `PBE-SHA1-3DES` + `sha1` MAC                           |
 
 Full version tables: [`OPENSOURCE.md`](OPENSOURCE.md) §5 · [Chinese deployment guide](docs/USER_GUIDE_ZH.md)
 
@@ -125,8 +124,8 @@ Full version tables: [`OPENSOURCE.md`](OPENSOURCE.md) §5 · [Chinese deployment
 
 Follow the author's WeChat Official Account for project updates, or sponsor this project if it helped you (completely voluntary).
 
-| WeChat Official Account | Sponsor |
-|---|---|
+| WeChat Official Account                           | Sponsor                                |
+| --------------------------------------------- | ---------------------------------- |
 | ![关注公众号](docs/images/qr_wechat_official.png) | ![赞赏支持](docs/images/qr_donate.png) |
 
 > Author: 躺师傅学会了摸爬滚打 · Source: [github.com/Tang8e/wecom-todo-synology-sync](https://github.com/Tang8e/wecom-todo-synology-sync)

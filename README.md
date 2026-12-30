@@ -2,13 +2,19 @@
 
 [English](README_EN.md) ｜ 中文
 
-[![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
-[![JDK](https://img.shields.io/badge/JDK-17-ED8B00?logo=openjdk&logoColor=white)](https://adoptium.net/)
-[![Gradle](https://img.shields.io/badge/Gradle-8.7-02303A?logo=gradle&logoColor=white)](https://gradle.org/)
-[![TLS](https://img.shields.io/badge/mTLS-TLS%201.2%2B-059669)](https://en.wikipedia.org/wiki/Mutual_authentication)
-[![SQLite](https://img.shields.io/badge/SQLite-Relational-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-[![DeepSeek](https://img.shields.io/badge/DeepSeek-deepseek--chat-4D6BFE)](https://api.deepseek.com/)
+![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python\&logoColor=white)
+
+![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android\&logoColor=white)
+
+![JDK](https://img.shields.io/badge/JDK-17-ED8B00?logo=openjdk\&logoColor=white)
+
+![Gradle](https://img.shields.io/badge/Gradle-8.7-02303A?logo=gradle\&logoColor=white)
+
+![TLS](https://img.shields.io/badge/mTLS-TLS%201.2%2B-059669)
+
+![SQLite](https://img.shields.io/badge/SQLite-Relational-003B57?logo=sqlite\&logoColor=white)
+
+![DeepSeek](https://img.shields.io/badge/DeepSeek-deepseek--chat-4D6BFE)
 
 > 电脑端 / 手机端 / 群晖 Docker 三端协同的企业微信待办系统：只读采集本地聊天记录，DeepSeek 提炼待办，mTLS 双向证书加密同步，SSE 即时推送，三端全部使用 SQLite 关系化存储。
 
@@ -49,20 +55,13 @@
 
 ![三端关系化表结构](docs/images/zh/schema.svg)
 
-### 界面示意（示例数据，非真实待办）
-
-![界面示意](docs/images/zh/ui-overview.svg)
-
 ### 📸 真实界面截图
 
 **电脑端浮窗（三页待办 + 群晖在线）与收起后的「待办」小标签**
 
-<table>
-  <tr>
-    <td width="62%" valign="middle"><img src="assets/pc-floating-main.png" alt="电脑端浮窗（三页待办 + 群晖在线）" width="100%"/></td>
-    <td width="38%" valign="middle"><img src="assets/pc-floating-tab.png" alt="收起后的待办小标签" width="100%"/></td>
-  </tr>
-</table>
+![](assets/image-20261230-194935-bb53f99e.png)
+
+![](assets/image-20261230-194935-e806a943.png)
 
 **电脑端采集与同步日志**
 
@@ -110,12 +109,12 @@ docker compose up -d
 
 ## 🧩 环境要求
 
-| 端 | 要求 |
-|---|---|
-| 服务端 | Synology Container Manager（DSM 7.x）/ Docker Compose v2，`python:3.12-slim`，TCP 60443 |
+| 端   | 要求                                                                                                 |
+| --- | -------------------------------------------------------------------------------------------------- |
+| 服务端 | Synology Container Manager（DSM 7.x）/ Docker Compose v2，`python:3.12-slim`，TCP 60443                |
 | 电脑端 | Windows 10/11 + Administrator，Python 3.12+，`pycryptodome>=3.19,<4`，`zstandard>=0.22,<1`，企业微信桌面端已登录 |
-| 手机端 | Android 8.0+（minSdk 26 / targetSdk 34），JDK 17，Gradle 8.7，AGP 8.5.2，Kotlin 1.9.24，纯英文编译路径 |
-| 公共 | DeepSeek API Key（`deepseek-chat`），TLS 1.2+，`openssl`（支持 `PBE-SHA1-3DES` + `sha1` MAC） |
+| 手机端 | Android 8.0+（minSdk 26 / targetSdk 34），JDK 17，Gradle 8.7，AGP 8.5.2，Kotlin 1.9.24，纯英文编译路径           |
+| 公共  | DeepSeek API Key（`deepseek-chat`），TLS 1.2+，`openssl`（支持 `PBE-SHA1-3DES` + `sha1` MAC）              |
 
 完整版本表：[`OPENSOURCE.md`](OPENSOURCE.md) 第 5 节 · [`docs/USER_GUIDE_ZH.md`](docs/USER_GUIDE_ZH.md)「前置：环境与版本要求」
 
@@ -125,8 +124,8 @@ docker compose up -d
 
 欢迎关注作者微信公众号获取项目更新；若本项目对你有帮助，也欢迎自愿赞赏支持。
 
-| 关注公众号 | 赞赏支持 |
-|---|---|
+| 关注公众号                                        | 赞赏支持                               |
+| -------------------------------------------- | ---------------------------------- |
 | ![关注公众号](docs/images/qr_wechat_official.png) | ![赞赏支持](docs/images/qr_donate.png) |
 
 > 作者：躺师傅学会了摸爬滚打 · 来源：[github.com/Tang8e/wecom-todo-synology-sync](https://github.com/Tang8e/wecom-todo-synology-sync)
