@@ -39,23 +39,30 @@
 
 ### System Architecture
 
-![Architecture](docs/images/architecture.svg)
+![System Architecture](docs/images/en/architecture.svg)
 
 ### Sync Flow
 
-![Sync Flow](docs/images/dataflow.svg)
+![Sync Flow](docs/images/en/dataflow.svg)
 
 ### Relational SQLite Schema
 
-![SQLite Schema](docs/images/schema.svg)
+![Relational SQLite Schema](docs/images/en/schema.svg)
+
+### UI Overview (sample data, no real todos)
+
+![UI Overview](docs/images/en/ui-overview.svg)
 
 ### 📸 Real Screenshots
 
-**PC — Floating Window (three tabs + Synology status)**
+**PC — Floating Window (three tabs + Synology status) and collapsed To-do tab**
 
-![PC Floating Window](assets/image-20261230-192322-8cce0fa6.png)
-
-![PC Floating Tab](assets/image-20261230-192322-f8b370e2.png)
+<table>
+  <tr>
+    <td width="62%" valign="middle"><img src="assets/pc-floating-main.png" alt="PC Floating Window (three tabs + Synology status)" width="100%"/></td>
+    <td width="38%" valign="middle"><img src="assets/pc-floating-tab.png" alt="Collapsed To-do tab" width="100%"/></td>
+  </tr>
+</table>
 
 **PC — Collect & Sync Log**
 

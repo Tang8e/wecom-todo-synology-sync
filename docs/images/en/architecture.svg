@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" role="img" aria-label="System Architecture">
+<title>System Architecture</title>
+<rect width="960" height="470" fill="#ffffff"/>
+<style>.t{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC","Microsoft YaHei",sans-serif}.h{font-size:20px;font-weight:700;fill:#1f2937}.sub{font-size:12px;fill:#6b7280}.ct{font-size:14px;font-weight:700;fill:#1f2937}.cb{font-size:11.5px;fill:#6b7280}.lbl{font-size:11px;font-weight:600;fill:#1f2937}</style>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6b7280"/></marker></defs>
+<text class="t h" x="28" y="38">System Architecture</text>
+<text class="t sub" x="28" y="58">mTLS TLSv1.2 · Port 60443 · SQLite on all 3 tiers · SSE real-time sync</text>
+<rect x="28" y="80" width="240" height="128" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+<rect x="28" y="80" width="240" height="5" rx="2" fill="#2563eb"/>
+<text class="t ct" x="42" y="108">PC Client (Windows)</text>
+<text class="t cb" x="42" y="128">WeCom local DB read-only</text>
+<text class="t cb" x="42" y="145">Incremental decrypt + SQL inbox</text>
+<text class="t cb" x="42" y="162">Floating todo window (Tkinter)</text>
+<text class="t cb" x="42" y="179">SQLite: bool_map, entry_map, inbox_messages, inbox_meta ...</text>
+<text class="t cb" x="42" y="196">PEM cert (no password)</text>
+<rect x="28" y="240" width="240" height="128" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+<rect x="28" y="240" width="240" height="5" rx="2" fill="#059669"/>
+<text class="t ct" x="42" y="268">Android Client</text>
+<text class="t cb" x="42" y="288">Notification + Accessibility</text>
+<text class="t cb" x="42" y="305">3 tabs / long-press menu</text>
+<text class="t cb" x="42" y="322">Calendar sync + local balance</text>
+<text class="t cb" x="42" y="339">SQLite: captured, deepseek_sent, done_changes, handled_marks ...</text>
+<text class="t cb" x="42" y="356">P12 cert (password on device)</text>
+<rect x="360" y="150" width="260" height="150" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+<rect x="360" y="150" width="260" height="5" rx="2" fill="#7c3aed"/>
+<text class="t ct" x="374" y="178">Synology Server</text>
+<text class="t cb" x="374" y="198">Docker python:3.12-slim</text>
+<text class="t cb" x="374" y="215">mTLS HTTPS :60443 + SSE</text>
+<text class="t cb" x="374" y="232">DeepSeek triage + mark verify</text>
+<text class="t cb" x="374" y="249">SQLite: clients, deepseek_sent, done_overrides, meta ...</text>
+<text class="t cb" x="374" y="266">Fingerprint allowlist + daily backup</text>
+<rect x="700" y="150" width="230" height="105" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+<rect x="700" y="150" width="230" height="5" rx="2" fill="#d97706"/>
+<text class="t ct" x="714" y="178">DeepSeek API</text>
+<text class="t cb" x="714" y="198">Model: deepseek-chat</text>
+<text class="t cb" x="714" y="215">Chat → todo extraction</text>
+<text class="t cb" x="714" y="232">Auto due_time / balance</text>
+<line x1="268" y1="144" x2="360" y2="200" stroke="#2563eb" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="256.0" y="160.0" width="116" height="20" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1"/>
+<text class="t" text-anchor="middle" x="314.0" y="174.0" font-size="10.5" font-weight="600" fill="#2563eb">POST /api/*</text>
+<line x1="360" y1="235" x2="268" y2="290" stroke="#059669" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="256.0" y="250.5" width="116" height="20" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1"/>
+<text class="t" text-anchor="middle" x="314.0" y="264.5" font-size="10.5" font-weight="600" fill="#059669">GET /api/sync + SSE</text>
+<line x1="268" y1="304" x2="360" y2="260" stroke="#059669" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="256.0" y="270.0" width="116" height="20" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1"/>
+<text class="t" text-anchor="middle" x="314.0" y="284.0" font-size="10.5" font-weight="600" fill="#059669">POST /api/*</text>
+<line x1="360" y1="195" x2="268" y2="160" stroke="#2563eb" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="256.0" y="165.5" width="116" height="20" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1"/>
+<text class="t" text-anchor="middle" x="314.0" y="179.5" font-size="10.5" font-weight="600" fill="#2563eb">GET /api/sync + SSE</text>
+<line x1="620" y1="200" x2="700" y2="200" stroke="#d97706" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="602.0" y="188.0" width="116" height="20" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1"/>
+<text class="t" text-anchor="middle" x="660.0" y="202.0" font-size="10.5" font-weight="600" fill="#d97706">HTTPS 443</text>
+<rect x="28" y="398" width="902" height="48" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+<text class="t cb" x="44" y="418">Core markers: mk1 (record) + mc1 (content) computed locally on 3 tiers · @all mentions stripped anywhere</text>
+<text class="t cb" x="44" y="436">All state (done / edited / deleted / seen) synchronized via done_overrides + SSE events, cursor-independent</text>
+</svg>

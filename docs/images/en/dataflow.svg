@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" aria-label="Sync Flow">
+<title>Sync Flow</title>
+<rect width="960" height="400" fill="#ffffff"/>
+<style>.t{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC","Microsoft YaHei",sans-serif}.h{font-size:20px;font-weight:700;fill:#1f2937}.sub{font-size:12px;fill:#6b7280}.ct{font-size:14px;font-weight:700;fill:#1f2937}.cb{font-size:11.5px;fill:#6b7280}.lbl{font-size:11px;font-weight:600;fill:#1f2937}</style>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6b7280"/></marker></defs>
+<text class="t h" x="28" y="38">Sync Flow</text>
+<text class="t sub" x="28" y="58">Plan A (online) uploads first then pulls full; Plan B (offline) triages locally and backfills later</text>
+<rect x="28" y="88" width="200" height="90" rx="10" fill="#f8fafc" stroke="#0891b2" stroke-width="1.5"/>
+<rect x="28" y="88" width="200" height="5" rx="2" fill="#0891b2"/>
+<text class="t ct" x="42" y="116">1. Collect</text>
+<text class="t cb" x="42" y="136">WeCom DB or notifications</text>
+<text class="t cb" x="42" y="153">Compute mk1 / mc1 locally</text>
+<rect x="268" y="88" width="200" height="90" rx="10" fill="#f8fafc" stroke="#2563eb" stroke-width="1.5"/>
+<rect x="268" y="88" width="200" height="5" rx="2" fill="#2563eb"/>
+<text class="t ct" x="282" y="116">2. Upload</text>
+<text class="t cb" x="282" y="136">POST /api/messages</text>
+<text class="t cb" x="282" y="153">POST /api/todos/update</text>
+<rect x="508" y="88" width="200" height="90" rx="10" fill="#f8fafc" stroke="#7c3aed" stroke-width="1.5"/>
+<rect x="508" y="88" width="200" height="5" rx="2" fill="#7c3aed"/>
+<text class="t ct" x="522" y="116">3. Server Triage</text>
+<text class="t cb" x="522" y="136">DeepSeek + mark verify</text>
+<text class="t cb" x="522" y="153">todos + done_overrides</text>
+<rect x="748" y="88" width="184" height="90" rx="10" fill="#f8fafc" stroke="#059669" stroke-width="1.5"/>
+<rect x="748" y="88" width="184" height="5" rx="2" fill="#059669"/>
+<text class="t ct" x="762" y="116">4. Full Pull</text>
+<text class="t cb" x="762" y="136">GET /api/sync?since_seq=0</text>
+<text class="t cb" x="762" y="153">Merge &amp; apply overrides</text>
+<line x1="228" y1="133" x2="268" y2="133" stroke="#cbd5e1" stroke-width="2" marker-end="url(#ar)"/>
+<line x1="468" y1="133" x2="508" y2="133" stroke="#cbd5e1" stroke-width="2" marker-end="url(#ar)"/>
+<line x1="708" y1="133" x2="748" y2="133" stroke="#cbd5e1" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="28" y="212" width="904" height="64" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.3"/>
+<text class="t ct" x="46" y="238">Plan B — Offline fallback</text>
+<text class="t cb" x="46" y="260">Server unreachable → local DeepSeek triage → changes queued in done_changes / outbox → auto-uploaded on reconnect</text>
+<rect x="28" y="296" width="904" height="78" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.3"/>
+<text class="t ct" x="46" y="322">Real-time SSE</text>
+<text class="t cb" x="46" y="344">GET /api/events?since_seq=N · 25s ping heartbeat · 60s /api/health keepalive · 150s zombie cleanup</text>
+<text class="t cb" x="46" y="362">Any change broadcasts seq → both clients sync → seen_seq clears new-todo alerts on both ends</text>
+</svg>

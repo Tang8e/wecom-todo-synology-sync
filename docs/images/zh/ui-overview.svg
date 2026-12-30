@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" width="960" height="430" role="img" aria-label="界面示意（示例数据，非真实待办）">
+<title>界面示意（示例数据，非真实待办）</title>
+<rect width="960" height="430" fill="#ffffff"/>
+<style>.t{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC","Microsoft YaHei",sans-serif}.h{font-size:20px;font-weight:700;fill:#1f2937}.sub{font-size:12px;fill:#6b7280}.ct{font-size:14px;font-weight:700;fill:#1f2937}.cb{font-size:11.5px;fill:#6b7280}.lbl{font-size:11px;font-weight:600;fill:#1f2937}</style>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6b7280"/></marker></defs>
+<text class="t h" x="28" y="38">界面示意（示例数据，非真实待办）</text>
+<text class="t sub" x="28" y="58">两端均为三页 · 手机端长按菜单 · 完成时间独立为上方小标签</text>
+<rect x="28" y="80" width="440" height="320" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<rect x="28" y="80" width="440" height="36" rx="12" fill="#eff6ff"/>
+<text class="t lbl" x="44" y="103">电脑端浮窗 · ● 群晖在线</text>
+<rect x="44" y="126" width="408" height="28" rx="6" fill="#eff6ff"/>
+<text class="t lbl" x="56" y="145">待办 (2)   已完成 (1)   已删除 (1)</text>
+<rect x="44" y="166" width="408" height="36" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+<text class="t" x="56" y="189" font-size="12" fill="#1f2937">☐  2026-12-28 09:00  提交示例材料</text>
+<rect x="44" y="210" width="408" height="36" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+<text class="t" x="56" y="233" font-size="12" fill="#1f2937">☐  2026-12-29 17:00  检查示例设备</text>
+<rect x="44" y="254" width="408" height="36" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+<text class="t" x="56" y="277" font-size="12" fill="#1f2937">☑  示例通知已登记</text>
+<rect x="44" y="298" width="408" height="36" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+<text class="t" x="56" y="321" font-size="12" fill="#1f2937">☐  示例撤销项（已删除页可恢复）</text>
+<text class="t cb" x="44" y="382">排序：完成时间降序，采集时间兜底 · +N 新待办提示 / 悬停清除</text>
+<rect x="520" y="80" width="196" height="320" rx="18" fill="#ffffff" stroke="#1f2937" stroke-width="2"/>
+<rect x="558" y="88" width="120" height="7" rx="3" fill="#e2e8f0"/>
+<text class="t lbl" x="536" y="118">我的一天</text>
+<text class="t cb" x="536" y="136">v0.2.25 · ● 群晖在线</text>
+<rect x="534" y="148" width="168" height="26" rx="6" fill="#eff6ff"/>
+<text class="t" x="542" y="166" font-size="10.5" fill="#2563eb">待办(2) 已完成(1) 已删除(1)</text>
+<rect x="534" y="184" width="168" height="30" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+<text class="t" x="542" y="203" font-size="10.5" fill="#1f2937">☐ 09:00 示例材料</text>
+<rect x="534" y="222" width="168" height="30" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+<text class="t" x="542" y="241" font-size="10.5" fill="#1f2937">☐ 17:00 示例设备</text>
+<rect x="534" y="260" width="168" height="30" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+<text class="t" x="542" y="279" font-size="10.5" fill="#1f2937">☑ 示例登记</text>
+<rect x="550" y="310" width="136" height="62" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+<text class="t lbl" x="562" y="330">长按菜单</text>
+<text class="t cb" x="562" y="348">编辑  ·  日历  ·  删除</text>
+<text class="t cb" x="562" y="363">（已删除页：恢复）</text>
+<rect x="738" y="80" width="194" height="150" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+<text class="t ct" x="752" y="106">功能要点</text>
+<text class="t cb" x="752" y="130">• 三页待办视图</text>
+<text class="t cb" x="752" y="147">• 可逆完成与删除</text>
+<text class="t cb" x="752" y="164">• DeepSeek 整理</text>
+<text class="t cb" x="752" y="181">• SSE 即时同步</text>
+<text class="t cb" x="752" y="198">• mTLS + P12</text>
+<text class="t cb" x="752" y="215">• 基准日过滤</text>
+<rect x="738" y="246" width="194" height="154" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+<text class="t ct" x="752" y="272">数据纪律</text>
+<text class="t cb" x="752" y="296">• 无真实聊天数据</text>
+<text class="t cb" x="752" y="313">• 无密钥 / 证书</text>
+<text class="t cb" x="752" y="330">• SQLite 关系化</text>
+<text class="t cb" x="752" y="347">• 本地 Key 查余额</text>
+<text class="t cb" x="752" y="364">• 日历同步</text>
+<text class="t cb" x="752" y="381">• 每日自动备份</text>
+</svg>

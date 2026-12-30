@@ -39,23 +39,30 @@
 
 ### 系统架构
 
-![Architecture](docs/images/architecture.svg)
+![系统架构](docs/images/zh/architecture.svg)
 
 ### 同步流程
 
-![Sync Flow](docs/images/dataflow.svg)
+![同步流程](docs/images/zh/dataflow.svg)
 
 ### 三端关系化表结构
 
-![SQLite Schema](docs/images/schema.svg)
+![三端关系化表结构](docs/images/zh/schema.svg)
+
+### 界面示意（示例数据，非真实待办）
+
+![界面示意](docs/images/zh/ui-overview.svg)
 
 ### 📸 真实界面截图
 
-**电脑端浮窗（三页待办 + 群晖在线）**
+**电脑端浮窗（三页待办 + 群晖在线）与收起后的「待办」小标签**
 
-![PC Floating Window](assets/image-20261230-192322-8cce0fa6.png)
-
-![PC Floating Tab](assets/image-20261230-192322-f8b370e2.png)
+<table>
+  <tr>
+    <td width="62%" valign="middle"><img src="assets/pc-floating-main.png" alt="电脑端浮窗（三页待办 + 群晖在线）" width="100%"/></td>
+    <td width="38%" valign="middle"><img src="assets/pc-floating-tab.png" alt="收起后的待办小标签" width="100%"/></td>
+  </tr>
+</table>
 
 **电脑端采集与同步日志**
 

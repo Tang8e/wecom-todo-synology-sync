@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330" role="img" aria-label="Relational SQLite Schema">
+<title>Relational SQLite Schema</title>
+<rect width="960" height="330" fill="#ffffff"/>
+<style>.t{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC","Microsoft YaHei",sans-serif}.h{font-size:20px;font-weight:700;fill:#1f2937}.sub{font-size:12px;fill:#6b7280}.ct{font-size:14px;font-weight:700;fill:#1f2937}.cb{font-size:11.5px;fill:#6b7280}.lbl{font-size:11px;font-weight:600;fill:#1f2937}</style>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6b7280"/></marker></defs>
+<text class="t h" x="28" y="38">Relational SQLite Schema</text>
+<text class="t sub" x="28" y="58">No JSON text columns · WAL mode · cross-process locking</text>
+<rect x="28" y="80" width="264" height="228" rx="10" fill="#f8fafc" stroke="#7c3aed" stroke-width="1.5"/>
+<rect x="28" y="80" width="264" height="5" rx="2" fill="#7c3aed"/>
+<text class="t ct" x="42" y="108">Server</text>
+<text class="t cb" x="42" y="128">8 tables</text>
+<rect x="42" y="140" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="50" y="152" font-size="11" fill="#7c3aed">clients</text>
+<rect x="42" y="159" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="50" y="171" font-size="11" fill="#7c3aed">deepseek_sent</text>
+<rect x="42" y="178" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="50" y="190" font-size="11" fill="#7c3aed">done_overrides</text>
+<rect x="42" y="197" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="50" y="209" font-size="11" fill="#7c3aed">meta</text>
+<rect x="42" y="216" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="50" y="228" font-size="11" fill="#7c3aed">raw_messages</text>
+<rect x="42" y="235" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="50" y="247" font-size="11" fill="#7c3aed">seen_by_base_date</text>
+<rect x="42" y="254" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="50" y="266" font-size="11" fill="#7c3aed">suppressed_marks</text>
+<rect x="42" y="273" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="50" y="285" font-size="11" fill="#7c3aed">todos</text>
+<rect x="348" y="80" width="264" height="228" rx="10" fill="#f8fafc" stroke="#2563eb" stroke-width="1.5"/>
+<rect x="348" y="80" width="264" height="5" rx="2" fill="#2563eb"/>
+<text class="t ct" x="362" y="108">PC Client</text>
+<text class="t cb" x="362" y="128">8 tables</text>
+<rect x="362" y="140" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="370" y="152" font-size="11" fill="#2563eb">bool_map</text>
+<rect x="362" y="159" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="370" y="171" font-size="11" fill="#2563eb">entry_map</text>
+<rect x="362" y="178" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="370" y="190" font-size="11" fill="#2563eb">inbox_messages</text>
+<rect x="362" y="197" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="370" y="209" font-size="11" fill="#2563eb">inbox_meta</text>
+<rect x="362" y="216" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="370" y="228" font-size="11" fill="#2563eb">outbox_messages</text>
+<rect x="362" y="235" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="370" y="247" font-size="11" fill="#2563eb">scalar_map</text>
+<rect x="362" y="254" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="370" y="266" font-size="11" fill="#2563eb">str_list</text>
+<rect x="362" y="273" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="370" y="285" font-size="11" fill="#2563eb">todos</text>
+<rect x="668" y="80" width="264" height="228" rx="10" fill="#f8fafc" stroke="#059669" stroke-width="1.5"/>
+<rect x="668" y="80" width="264" height="5" rx="2" fill="#059669"/>
+<text class="t ct" x="682" y="108">Android</text>
+<text class="t cb" x="682" y="128">8 tables</text>
+<rect x="682" y="140" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="690" y="152" font-size="11" fill="#059669">captured</text>
+<rect x="682" y="159" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="690" y="171" font-size="11" fill="#059669">deepseek_sent</text>
+<rect x="682" y="178" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="690" y="190" font-size="11" fill="#059669">done_changes</text>
+<rect x="682" y="197" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="690" y="209" font-size="11" fill="#059669">handled_marks</text>
+<rect x="682" y="216" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="690" y="228" font-size="11" fill="#059669">manual_pending</text>
+<rect x="682" y="235" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="690" y="247" font-size="11" fill="#059669">notify_times</text>
+<rect x="682" y="254" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="690" y="266" font-size="11" fill="#059669">todos</text>
+<rect x="682" y="273" width="236" height="16" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+<text class="t" x="690" y="285" font-size="11" fill="#059669">triage_log</text>
+</svg>
