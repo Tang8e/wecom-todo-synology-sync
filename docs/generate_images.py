@@ -177,14 +177,16 @@ def box(x, y, w, h, title, lines, accent, fill=None, radius=10):
         out.append(f'<text class="t cb" x="{x+14}" y="{y+48+i*17}">{esc(ln)}</text>')
     return "\n".join(out)
 
-def arrow(x1, y1, x2, y2, label="", color=None, dash=False):
+def arrow(x1, y1, x2, y2, label="", color=None, dash=False, label_dy=0):
     color = color or C["line"]
     d = ' stroke-dasharray="5 4"' if dash else ''
     midx, midy = (x1 + x2) / 2, (y1 + y2) / 2
     out = [f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{color}" stroke-width="2"{d} marker-end="url(#ar)"/>']
     if label:
-        out.append(f'<rect x="{midx-58}" y="{midy-12}" width="116" height="20" rx="10" fill="#ffffff" stroke="{color}" stroke-width="1"/>')
-        out.append(f'<text class="t" text-anchor="middle" x="{midx}" y="{midy+2}" font-size="10.5" font-weight="600" fill="{color}">{esc(label)}</text>')
+        lw = max(76, min(150, len(label) * 6.4 + 22))
+        ly = midy + label_dy
+        out.append(f'<rect x="{midx-lw/2:.1f}" y="{ly-11}" width="{lw:.1f}" height="20" rx="10" fill="#ffffff" stroke="{color}" stroke-width="1"/>')
+        out.append(f'<text class="t" text-anchor="middle" x="{midx}" y="{ly+3}" font-size="10.5" font-weight="600" fill="{color}">{esc(label)}</text>')
     return "\n".join(out)
 
 def defs():
@@ -196,23 +198,32 @@ def generate(lang):
     OUT = BASE / lang
     OUT.mkdir(parents=True, exist_ok=True)
 
-    # 1) 架构图
-    w, h = 960, 470
+    # 1) 架构图：左右分区 + 平行不交叉箭头，标签放在间隙内不压框内文字
+    w, h = 1120, 480
+    pc_lines = list(L["pc_lines"])
+    android_lines = list(L["android_lines"])
+    server_lines = list(L["server_lines"])
+    pc_lines[3] = "SQLite: " + L["tables_count"].format(n=len(T_PC))
+    android_lines[3] = "SQLite: " + L["tables_count"].format(n=len(T_ANDROID))
+    server_lines[3] = "SQLite: " + L["tables_count"].format(n=len(T_SERVER))
     b = [defs(),
          f'<text class="t h" x="28" y="38">{esc(L["arch_title"])}</text>',
          f'<text class="t sub" x="28" y="58">{esc(L["arch_sub"])}</text>',
-         box(28, 80, 240, 128, L["pc"], L["pc_lines"], C["blue"], C["bluebg"]),
-         box(28, 240, 240, 128, L["android"], L["android_lines"], C["green"], C["greenbg"]),
-         box(360, 150, 260, 150, L["server"], L["server_lines"], C["purple"], C["purplebg"]),
-         box(700, 150, 230, 105, L["deepseek"], L["deepseek_lines"], C["amber"], C["amberbg"]),
-         arrow(268, 144, 360, 200, "POST /api/*", C["blue"]),
-         arrow(360, 235, 268, 290, "GET /api/sync + SSE", C["green"]),
-         arrow(268, 304, 360, 260, "POST /api/*", C["green"]),
-         arrow(360, 195, 268, 160, "GET /api/sync + SSE", C["blue"]),
-         arrow(620, 200, 700, 200, "HTTPS 443", C["amber"]),
-         f'<rect x="28" y="398" width="902" height="48" rx="8" fill="{C["card"]}" stroke="{C["border"]}"/>',
-         f'<text class="t cb" x="44" y="418">{esc(L["arch_note1"])}</text>',
-         f'<text class="t cb" x="44" y="436">{esc(L["arch_note2"])}</text>']
+         box(28, 80, 250, 140, L["pc"], pc_lines, C["blue"], C["bluebg"]),
+         box(28, 250, 250, 140, L["android"], android_lines, C["green"], C["greenbg"]),
+         box(440, 110, 280, 230, L["server"], server_lines, C["purple"], C["purplebg"]),
+         box(830, 150, 250, 115, L["deepseek"], L["deepseek_lines"], C["amber"], C["amberbg"]),
+         # 上组：PC ↔ 服务端，两条平行线，标签上下错开
+         arrow(278, 135, 440, 135, "POST /api/*", C["blue"], label_dy=-14),
+         arrow(440, 195, 278, 195, "GET /api/sync + SSE", C["green"], label_dy=14),
+         # 下组：手机端 ↔ 服务端，两条平行线，标签上下错开
+         arrow(278, 275, 440, 275, "POST /api/*", C["green"], label_dy=-14),
+         arrow(440, 325, 278, 325, "GET /api/sync + SSE", C["blue"], label_dy=14),
+         # 服务端 → DeepSeek
+         arrow(720, 200, 830, 200, "HTTPS 443", C["amber"], label_dy=-14),
+         f'<rect x="28" y="410" width="1064" height="50" rx="8" fill="{C["card"]}" stroke="{C["border"]}"/>',
+         f'<text class="t cb" x="44" y="430">{esc(L["arch_note1"])}</text>',
+         f'<text class="t cb" x="44" y="448">{esc(L["arch_note2"])}</text>']
     (OUT / "architecture.svg").write_text(svg(w, h, "\n".join(b), L["arch_title"]), encoding="utf-8")
 
     # 2) 数据流图（在线/离线双方案）
