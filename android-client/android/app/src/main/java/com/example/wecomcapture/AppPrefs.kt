@@ -23,6 +23,8 @@ object AppPrefs {
     private const val KEY_SERVER_CLIENT_ID = "server_client_id"
     private const val KEY_P12_PASSWORD = "p12_password"
     private const val KEY_SERVER_ENABLED = "server_enabled"
+    private const val KEY_PER_TODO_NOTIFY = "per_todo_notify"
+    private const val KEY_TRIPLE_TAP_CHECK = "triple_tap_check"
     private const val KEY_BASE_DATE = "base_date"
 
     const val DEFAULT_BASE_URL = "https://api.deepseek.com/v1"
@@ -147,6 +149,18 @@ object AppPrefs {
     /** 客户端 P12 证书口令：只取本机设置页填写的值，程序与配置不内置口令。 */
     fun p12Password(ctx: Context): String = sp(ctx).getString(KEY_P12_PASSWORD, "") ?: ""
     fun hasP12Password(ctx: Context): Boolean = p12Password(ctx).isNotBlank()
+
+    /** 通知展示方式：true=每个待办单独一条常驻通知，false=汇总为一条。 */
+    fun perTodoNotify(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_PER_TODO_NOTIFY, false)
+    fun savePerTodoNotify(ctx: Context, enabled: Boolean) {
+        sp(ctx).edit().putBoolean(KEY_PER_TODO_NOTIFY, enabled).apply()
+    }
+
+    /** 是否允许连续三次点击待办卡片勾选完成；关闭时只能点左侧方框。 */
+    fun tripleTapCheck(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_TRIPLE_TAP_CHECK, false)
+    fun saveTripleTapCheck(ctx: Context, enabled: Boolean) {
+        sp(ctx).edit().putBoolean(KEY_TRIPLE_TAP_CHECK, enabled).apply()
+    }
 
     /** 基准日：首次运行必须选择；早于该日的聊天记录与待办不与服务端同步。 */
     fun baseDate(ctx: Context): String = sp(ctx).getString(KEY_BASE_DATE, "") ?: ""

@@ -31,7 +31,7 @@ _KNOWN_JSON = (
 _TODO_COLS = (
     "mark", "id", "seq", "content_mark", "source_msg_id", "text", "source",
     "time", "date", "due_time", "done", "deleted", "deleted_at", "pre_delete_done",
-    "origin", "client_id", "updated_at",
+    "origin", "client_id", "updated_at", "state_changed_at",
 )
 _MSG_COLS = (
     "id", "mark", "content_mark", "channel", "channel_class", "session", "sender",
@@ -139,8 +139,13 @@ def _create_schema(conn) -> None:
         due_time TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0,
         deleted INTEGER NOT NULL DEFAULT 0, deleted_at TEXT NOT NULL DEFAULT '',
         pre_delete_done INTEGER NOT NULL DEFAULT -1, origin TEXT NOT NULL DEFAULT '',
-        client_id TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT ''
+        client_id TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '',
+        state_changed_at REAL NOT NULL DEFAULT 0
     )""")
+    try:
+        conn.execute("ALTER TABLE todos ADD COLUMN state_changed_at REAL NOT NULL DEFAULT 0")
+    except sqlite3.OperationalError:
+        pass
     conn.execute("CREATE INDEX IF NOT EXISTS idx_todos_seq ON todos(seq)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_todos_state ON todos(done, deleted, due_time, time)")
     conn.execute("""CREATE TABLE IF NOT EXISTS inbox_messages (
@@ -211,7 +216,7 @@ def _todo_row(item: dict) -> tuple:
         1 if item.get("deleted") else 0, str(item.get("deleted_at") or ""),
         -1 if pdd is None else (1 if pdd else 0),
         str(item.get("origin") or ""), str(item.get("client_id") or ""),
-        str(item.get("updated_at") or ""),
+        str(item.get("updated_at") or ""), _f(item.get("state_changed_at")),
     )
 
 
@@ -223,6 +228,8 @@ def _row_to_todo(r) -> dict:
               "due_time", "deleted_at", "origin", "client_id", "updated_at"):
         if d[f] != "":
             out[f] = d[f]
+    if d.get("state_changed_at"):
+        out["state_changed_at"] = d["state_changed_at"]
     if d["pre_delete_done"] >= 0:
         out["pre_delete_done"] = bool(d["pre_delete_done"])
     return out
@@ -268,7 +275,8 @@ def _entrymap_insert(conn, k: str, data: dict) -> None:
 def _scalar_read(conn, k: str) -> dict:
     int_fields = {"since_seq", "last_sync_seq", "count", "size", "added", "total_calls", "calls",
                   "seen_seq", "cache_hit_tokens", "cache_miss_tokens", "prompt_tokens",
-                  "completion_tokens", "total_tokens"}
+                  "completion_tokens", "total_tokens",
+                  "win_x", "win_y", "tab_x", "tab_y", "hidden"}
     float_fields = {"since_ts", "max_send_time", "window_start", "keys_mtime", "cost_cny"}
     out = {}
     for r in conn.execute("SELECT field, v FROM scalar_map WHERE k=?", (k,)):
@@ -352,7 +360,8 @@ def _write_json(path, data) -> None:
                     conn.executemany("INSERT INTO outbox_messages(%s) VALUES(%s)" % (
                         ",".join(cols), ",".join("?" for _ in cols)), rows)
             elif key in ("mode.json", ".sync_cursor.json", ".seen_seq.json", ".light_check.json",
-                         ".export_state.json", "api_triage_state.json", ".wechat_sync_state.json"):
+                         ".export_state.json", "api_triage_state.json", ".wechat_sync_state.json",
+                         ".window_pos.json"):
                 if isinstance(data, dict):
                     _scalar_insert(conn, key, data)
             elif key in (".known_marks.json", ".export_changed.json"):
@@ -396,7 +405,8 @@ def read_json(path, default=None):
                 return [_row_to_msg(r) for r in conn.execute(
                     "SELECT * FROM outbox_messages WHERE list_name=? ORDER BY seq", (key,))]
             if key in ("mode.json", ".sync_cursor.json", ".seen_seq.json", ".light_check.json",
-                       ".export_state.json", "api_triage_state.json", ".wechat_sync_state.json"):
+                       ".export_state.json", "api_triage_state.json", ".wechat_sync_state.json",
+                       ".window_pos.json"):
                 v = _scalar_read(conn, key)
                 if v:
                     return v

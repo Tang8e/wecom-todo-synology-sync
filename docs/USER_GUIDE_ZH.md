@@ -46,7 +46,7 @@
 | 依赖库 | `androidx.core:core-ktx:1.13.1`、`androidx.appcompat:appcompat:1.7.0` |
 | 工程路径 | **必须纯英文路径**（中文路径会导致 Kotlin 编译失败） |
 | 权限 | 无障碍服务、通知使用权、忽略电池优化、通知显示消息详情；可选日历读写权限 |
-| 当前版本 | `versionCode 25` / `versionName 0.2.23` |
+| 当前版本 | `versionCode 27` / `versionName 0.2.25` |
 | 证书 | `android-client/android/app/src/main/assets/ca.crt` + `phone-client.p12`（由 `gen_certs.py` 生成）；口令首次运行弹窗输入，仅存本机 |
 
 ### 0.4 公共依赖
@@ -326,7 +326,7 @@ python server/tools/gen_certs.py --nas-ip 192.168.1.100 --dns your-nas.example.c
 - **新待办提示**：电脑端收到新待办时顶栏闪 3 下、显示「+N 条新待办」并播放系统提示音（`config.json` → `collect.alert_sound` 可关），鼠标划入浮窗即清除提示并同步「已查看」；手机端通知栏常驻显示未完成待办汇总，完成时自动消失，收到新待办时另弹瞬时提示；任一端查看后按基准日组合同步已查看状态，另一端同步清除提示。详情见第 9 节。
 - **DeepSeek 余额显示**：电脑端与手机端均用**本地 Key** 直连 DeepSeek `/user/balance` 查询余额（只读、不计费），显示在电脑浮窗与手机端「我的一天」标题后；手机端 Key 在「权限与设置」页填写并保存于本机（改 Key 无需重编 APK），启动、每 30 分钟及保存设置后自动刷新，点击标题可手动刷新，余额低于阈值显示「余额不足」。
 - **待办添加到日历**：手机端长按待办弹出菜单，选「日历」，点一下把该待办写入 Android 系统日历（优先用 `due_time`，无完成时间则用采集时间并提示），按待办 `mark` 防重复添加；待办勾选完成或删除时自动移除对应日历事件。首次使用需授予日历读写权限。
-- **服务端重建自愈**：若群晖服务端数据库被清空/重建（`/api/sync` 无待办），电脑端与手机端会自动把本地已有待办（含勾选、编辑、完成时间）通过 `POST /api/todos/restore` 按 `mark` 回推到服务端，按 `updated_at` 保留较新状态并忽略空正文，再重新拉取分发，避免两端失联。
+- **服务端重建自愈与状态仲裁**：若群晖服务端数据库被清空/重建（`/api/sync` 无待办），电脑端与手机端会自动把本地已有待办（含勾选、编辑、完成时间）通过 `POST /api/todos/sync`（兼容旧接口 `/api/todos/restore`）按 `mark` 回推到服务端；每条待办带 `state_changed_at`（最后状态变动时间，epoch 秒），服务端与客户端按该时间仲裁合并账本，忽略空正文，再重新拉取分发，避免两端回退或失联。
 
 ---
 
@@ -440,7 +440,7 @@ python server/tools/gen_certs.py --nas-ip 192.168.1.100 --dns your-nas.example.c
 ### 9.1 基准日（首次运行必选）
 
 - **新设备或重装第一次运行时必须选择基准日**，格式 `YYYY-MM-DD`（年 / 月 / 日选择，限定 2026–2035）：电脑端弹 `base_date_picker.py`（浮窗右键「设置基准日」可改），手机端弹 `DatePickerDialog`（菜单「设置基准日」可改）。
-- **双向按基准日过滤**：电脑端与手机端上报聊天记录、状态更新时只同步基准日之后的内容；`/api/sync?base_date=YYYY-MM-DD` 与 `/api/messages`、`/api/todos/update` 均按基准日过滤。
+- **双向按基准日过滤**：电脑端与手机端上报聊天记录、状态更新时只同步基准日之后的内容；`/api/sync?base_date=YYYY-MM-DD` 与 `/api/messages`、`/api/todos/update`、`/api/todos/sync` 均按基准日过滤；手机端界面展示也按基准日过滤，非首次修改基准日时清理本地早于基准日的旧待办并重置同步游标。
 - **服务端数据不按基准日删除**：服务端仍保留全量 `todos` 与 `stats`，各端按自己的基准日呈现不同视图；直接读 SQL 的采集窗口也严格取 `max(基准日, 近 30 天)`，绝不扫基准日之前的数据。
 - **已查看进度按基准日分组**：服务端 `seen_by_base_date[base_date]` 记录每个基准日组的已查看 seq；基准日相同的两端仍互相清除提示，基准日不同则互不影响，不会误清未查看待办提醒。
 

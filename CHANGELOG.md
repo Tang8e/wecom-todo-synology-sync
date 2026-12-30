@@ -4,6 +4,25 @@
 
 ---
 
+## v0.2.25（versionCode 27）· 2026-12-30
+
+### 解决的问题 / Fixed
+
+**1. 多端待办勾选/编辑状态在同步时互相回退、两端数量对不上**
+- **症状**：电脑端与手机端分别勾选或编辑同一条待办后再次同步，旧状态可能覆盖新状态；服务端账本重建或基准日调整后，本地旧待办仍显示，造成两端数量不一致。
+- **根因**：状态同步仅依赖 `updated_at` / `ts` 与本地 `pending` 残留判断，缺少统一且严格递增的「最后状态变动时间」；同步第一步也没有把本机全部待办内容与状态上传给服务端做时间合并。
+- **修复**：
+  - 三端 `TodoItem` 新增 `state_changed_at`（epoch 秒，本地变动时严格递增），随 `/api/todos/update` 上报；
+  - 新增同步第一步 `POST /api/todos/sync`（兼容旧接口 `/api/todos/restore`）：客户端上传本机基准日后的全部待办内容与状态，服务端 `done_overrides` 增列并按 `state_changed_at` 合并账本，返回新增/更新数；客户端拉取分发时也按同一时间仲裁，不晚于本地的服务端覆盖不再回退本地状态；
+  - 手机端界面仅展示基准日及之后的待办（`visibleTodos()`，无日期条目保留）；非首次修改基准日时清理本地早于基准日的旧待办并重置同步游标，与电脑端 `within_base_date` 一致。
+- **影响文件**：`CaptureItem.kt`、`LocalStore.kt`、`SyncClient.kt`、`SyncCoordinator.kt`、`MainActivity.kt`、`client.py`、`sync_client.py`、`pc_db.py`、`todo_state.py`、`server.py`、`store.py`、`db.py`、`merge.py`
+
+**2. 开源副本补齐此前遗漏的诊断与界面资源**
+- **修复**：同步 `AliveMonitor.kt`（后台存活心跳与断开诊断）、`tag_bg.xml`（完成时间标签）、`main_menu.xml`「查看日志」入口，以及通知方式与三连击勾选开关等代码，保持与手机端 `v0.2.25` 一致；同步时保留全部脱敏占位符。
+- **影响文件**：`AliveMonitor.kt`、`tag_bg.xml`、`main_menu.xml`、`AppPrefs.kt`、`TodoNotifier.kt`、`WeComAccessibilityService.kt`、`WeComNotificationListener.kt`、`desktop_todo.py`、`auto_triage.py`、`base_date_picker.py`、`docs/USER_GUIDE_ZH.md`
+
+---
+
 ## v0.2.23（versionCode 25）· 2026-12-29
 
 ### 解决的问题 / Fixed

@@ -6,6 +6,23 @@ import android.service.notification.StatusBarNotification
 
 class WeComNotificationListener : NotificationListenerService() {
 
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        connected = true
+        AliveMonitor.noteEvent(applicationContext, "通知监听已绑定")
+    }
+
+    override fun onListenerDisconnected() {
+        connected = false
+        AliveMonitor.noteEvent(applicationContext, "通知监听已断开（可能被系统关闭或强停）")
+        super.onListenerDisconnected()
+    }
+
+    override fun onDestroy() {
+        connected = false
+        super.onDestroy()
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName != "com.tencent.wework") return
         val extras = sbn.notification.extras ?: return
@@ -36,6 +53,8 @@ class WeComNotificationListener : NotificationListenerService() {
     }
 
     companion object {
+        /** 供后台存活心跳判断通知通道是否处于绑定状态。 */
+        @Volatile var connected = false
         private val SENDER_PREFIX = Regex("^([^：:]{1,20})[：:]\\s*(.+)$")
 
         fun splitSender(raw: String): Pair<String, String> {

@@ -89,7 +89,7 @@ def merge_todos(existing: list, incoming: list, raw_marks: set | None = None,
     by_content = {}
     stats = {"added": 0, "duplicate_mark": 0, "duplicate_content": 0,
              "unmatched_mark": 0, "no_mark": 0, "suppressed_deleted": 0,
-             "duplicate_similar": 0}
+             "suppressed_done": 0, "duplicate_similar": 0}
 
     def _similar_to_existing(text: str, time_str: str, m: str) -> bool:
         if not marker.is_chat_mark(m):
@@ -130,6 +130,10 @@ def merge_todos(existing: list, incoming: list, raw_marks: set | None = None,
         if ov.get("deleted"):
             # 用户已删除的待办，重新采集或整理时绝不再次生成
             stats["suppressed_deleted"] += 1
+            continue
+        if ov.get("done") and not ov.get("deleted"):
+            # 用户已勾选完成的待办，旧消息重传/重新整理时绝不再次生成到待办页
+            stats["suppressed_done"] += 1
             continue
         cm = str(item.get("content_mark") or "").strip() or raw_content_by_mark.get(m, "")
         if cm and not marker.is_chat_mark(m):

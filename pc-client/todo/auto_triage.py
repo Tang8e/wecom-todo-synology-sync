@@ -2,7 +2,7 @@
 """把 AI 整理后的待办结果安全写回 todos.json（浮窗显示）。
 
 本脚本不做规则式正文搬运：消息语义整理由 WorkBuddy / 任意 AI 完成。
-整理流程见 docs/USER_GUIDE_ZH.md 的「AI 整理协议」一节：
+整理流程见根目录 README.md 的「AI 整理协议」一节：
   1. AI 读取 inbox.json 的 pending，按语义提炼为简洁待办；
   2. 写入 triage_result.json（数组，或 {"items": [...]}）；
   3. 执行 py -3 auto_triage.py --apply triage_result.json 写回。

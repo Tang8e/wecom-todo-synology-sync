@@ -46,6 +46,21 @@ def now_str() -> str:
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
+def _epoch_of(value) -> float:
+    """把 YYYY-MM-DD HH:MM:SS（服务端本地时间）或数字时间戳统一转成 epoch 秒。"""
+    if value is None or value == "":
+        return 0.0
+    try:
+        num = float(value)
+        return num / 1000.0 if num > 1e12 else num
+    except (TypeError, ValueError):
+        pass
+    try:
+        return datetime.strptime(str(value).strip()[:19], "%Y-%m-%d %H:%M:%S").timestamp()
+    except ValueError:
+        return 0.0
+
+
 def log(msg: str) -> None:
     """只记时间、条数、状态与错误码，绝不记录聊天正文、标记或密钥。"""
     line = "[%s] %s\n" % (now_str(), msg)
@@ -151,9 +166,9 @@ def add_raw_messages(messages: list) -> dict:
                 duplicates += 1
                 continue
             entry = suppressed_entry(mark, cm, suppressed)
-            # 编辑/删除过的聊天记录，或曾经发给 DeepSeek 的记录，再次采集时不再入库待整理
+            # 编辑/删除/勾选完成过的聊天记录，或曾经发给 DeepSeek 的记录，再次采集时不再入库待整理
             no_triage = bool(
-                (entry and entry.get("deleted"))
+                entry is not None
                 or mark in deepseek_sent
                 or (cm and cm in sent_content)
             )
@@ -266,7 +281,8 @@ def save_todos(items: list) -> None:
         _emit("todos", max((int(x.get("seq") or 0) for x in items), default=0))
 
 
-def update_todo(mark: str, fields: dict, client_id: str, base_date: str = "") -> dict:
+def update_todo(mark: str, fields: dict, client_id: str, base_date: str = "",
+                state_changed_at=None) -> dict:
     """统一待办变更：勾选、编辑正文/完成时间、软删除与恢复，并写入覆盖表广播给所有端。
 
     编辑或删除过的标记同步写入 suppressed_marks，后续再次采集不再生成待办；
@@ -295,7 +311,8 @@ def update_todo(mark: str, fields: dict, client_id: str, base_date: str = "") ->
                           or now[:10])
         ov = dict(state["done_overrides"].get(mark) or {})
         ov.update({k: (str(v).strip()[:120] if k == "text" else v) for k, v in fields.items()})
-        ov["ts"] = ts
+        ov["ts"] = ts  # 服务端最后变动时间按合并/变更时间算
+        ov["state_changed_at"] = _epoch_of(state_changed_at) if state_changed_at is not None else 0.0
         ov["client_id"] = str(client_id or "")
         ov["date"] = target_date
         state["done_overrides"][mark] = ov
@@ -303,7 +320,8 @@ def update_todo(mark: str, fields: dict, client_id: str, base_date: str = "") ->
             keys = sorted(state["done_overrides"], key=lambda k: state["done_overrides"][k].get("ts", 0))[-5000:]
             state["done_overrides"] = {k: state["done_overrides"][k] for k in keys}
 
-        if ov.get("deleted") or "text" in fields or "due_time" in fields:
+        if (ov.get("deleted") or "text" in fields or "due_time" in fields
+                or fields.get("done") is True):
             sup = state["suppressed_marks"]
             entry = dict(sup.get(mark) or {})
             entry.update({
@@ -355,18 +373,27 @@ def update_todo(mark: str, fields: dict, client_id: str, base_date: str = "") ->
 
 
 def restore_todos(items: list, client_id: str = "", base_date: str = "") -> dict:
-    """服务端重建后由客户端回推本地待办：按 mark 合并，保留勾选/编辑/完成时间。"""
+    """客户端同步上传：按「最后状态变动时间」把待办内容与状态合并进服务端账本。
+
+    - 每条待办携带 state_changed_at（客户端最后状态变动时间）；
+    - 服务端按该时间仲裁，较新的一端胜出（含手动取消勾选 done=false）；
+    - 服务端账本最后变动时间 ts 取本次合并时间（服务端时钟），并保留胜出端
+      state_changed_at 供后续跨端比较；seq 推进后由 /api/sync 下发所有端。
+    """
     if not isinstance(items, list):
         return {"ok": False, "restored": 0, "error": "todos 必须是数组"}
+    max_items = cfg.get_merge_config()["max_todos"]
+    if len(items) > max_items:
+        items = items[-max_items:]
     with _LOCK:
         todos = load_todos()
         raw = load_raw()
         state = load_state()
         by_mark = {str(x.get("mark")): dict(x) for x in todos["items"]
                    if isinstance(x, dict) and x.get("mark")}
-        ts = time.time()
+        ts = time.time()  # 服务端最后变动时间按合并时间算
         now = now_str()
-        restored = 0
+        restored = updated = unchanged = 0
         for row in items:
             if not isinstance(row, dict):
                 continue
@@ -380,60 +407,123 @@ def restore_todos(items: list, client_id: str = "", base_date: str = "") -> dict
             if not text:
                 # 不允许空正文待办（含已完成/已删除）
                 continue
-            incoming = {
-                "id": str(row.get("id") or mark)[:200],
-                "mark": mark,
-                "content_mark": str(row.get("content_mark") or "")[:100],
-                "source_msg_id": str(row.get("source_msg_id") or "")[:200],
-                "text": text,
-                "source": str(row.get("source") or "")[:120],
-                "time": str(row.get("time") or "")[:40],
-                "date": date,
-                "due_time": str(row.get("due_time") or "")[:19],
+            incoming_state_at = _epoch_of(row.get("state_changed_at"))
+            if incoming_state_at <= 0:
+                incoming_state_at = _epoch_of(row.get("updated_at")) or ts
+            incoming_state = {
                 "done": bool(row.get("done", False)),
                 "deleted": bool(row.get("deleted", False)),
                 "deleted_at": str(row.get("deleted_at") or "")[:40],
                 "pre_delete_done": row.get("pre_delete_done"),
-                "origin": str(row.get("origin") or "server")[:40],
-                "client_id": str(row.get("client_id") or client_id or "")[:80],
-                "updated_at": str(row.get("updated_at") or now)[:40],
+                "text": text,
+                "due_time": str(row.get("due_time") or "")[:19],
             }
             old = by_mark.get(mark)
-            if old is None:
-                incoming["seq"] = next_seq(state)
-                by_mark[mark] = incoming
-                restored += 1
-            elif str(incoming["updated_at"]) > str(old.get("updated_at") or ""):
-                incoming["seq"] = next_seq(state)
-                by_mark[mark] = incoming
-            elif not str(old.get("text") or "").strip():
-                old["text"] = text
-                old["seq"] = next_seq(state)
-                by_mark[mark] = old
-            cur = by_mark[mark]
             ov = dict(state["done_overrides"].get(mark) or {})
-            ov.update({"done": bool(cur.get("done")), "deleted": bool(cur.get("deleted")),
-                       "text": cur.get("text", ""), "due_time": cur.get("due_time", ""),
-                       "date": date, "ts": ts, "seq": int(cur.get("seq") or state["seq"]),
-                       "client_id": client_id})
-            state["done_overrides"][mark] = ov
-            if cur.get("deleted") or "text" in row or "due_time" in row:
+            existing_state_at = _epoch_of(ov.get("state_changed_at"))
+            if existing_state_at <= 0 and ov:
+                # 兼容旧账本：只有合并时间 ts 时用它兜底
+                existing_state_at = _epoch_of(ov.get("ts"))
+            # 时间相同（含旧客户端无时间）时以服务端现有状态为准，避免重复上传反复覆盖
+            incoming_wins = (old is None and not ov) or incoming_state_at > existing_state_at
+            if incoming_wins:
+                winning = dict(incoming_state)
+                winning_state_at = incoming_state_at
+            else:
+                winning = {k: ov[k] if k in ov else (old or {}).get(k) for k in incoming_state}
+                if winning.get("done") is None:
+                    winning["done"] = bool((old or {}).get("done", False))
+                if winning.get("deleted") is None:
+                    winning["deleted"] = bool((old or {}).get("deleted", False))
+                if winning.get("text") is None:
+                    winning["text"] = text
+                if winning.get("due_time") is None:
+                    winning["due_time"] = str((old or {}).get("due_time") or "")
+                winning_state_at = existing_state_at or _epoch_of(ov.get("ts")) or ts
+
+            # 账本只在状态真正变动时推进合并时间与 seq
+            changed = any(
+                (bool(ov.get(k)) != bool(winning.get(k))) if k in ("done", "deleted")
+                else (str(ov.get(k) or "") != str(winning.get(k) or ""))
+                for k in ("done", "deleted", "text", "due_time", "deleted_at")
+            )
+            if old is None or changed:
+                seq = next_seq(state)
+                if old is None:
+                    incoming = {
+                        "id": str(row.get("id") or mark)[:200],
+                        "mark": mark,
+                        "content_mark": str(row.get("content_mark") or "")[:100],
+                        "source_msg_id": str(row.get("source_msg_id") or "")[:200],
+                        "text": winning["text"],
+                        "source": str(row.get("source") or "")[:120],
+                        "time": str(row.get("time") or "")[:40],
+                        "date": date,
+                        "due_time": winning["due_time"],
+                        "done": winning["done"],
+                        "deleted": winning["deleted"],
+                        "deleted_at": str(winning.get("deleted_at") or ""),
+                        "pre_delete_done": winning.get("pre_delete_done"),
+                        "origin": str(row.get("origin") or "server")[:40],
+                        "client_id": str(row.get("client_id") or client_id or "")[:80],
+                        "updated_at": now,
+                        "state_changed_at": winning_state_at,
+                        "seq": seq,
+                    }
+                    by_mark[mark] = incoming
+                    restored += 1
+                else:
+                    merged_row = dict(old)
+                    for k in ("text", "due_time", "done", "deleted", "deleted_at", "pre_delete_done"):
+                        if k in winning:
+                            merged_row[k] = winning[k]
+                    for k in ("content_mark", "source_msg_id", "source", "time", "date"):
+                        if not str(merged_row.get(k) or "") and row.get(k):
+                            merged_row[k] = row[k]
+                    merged_row["state_changed_at"] = winning_state_at
+                    merged_row["updated_at"] = now
+                    merged_row["seq"] = seq
+                    by_mark[mark] = merged_row
+                ov.update({
+                    "done": winning["done"], "deleted": winning["deleted"],
+                    "text": winning["text"], "due_time": winning["due_time"],
+                    "deleted_at": str(winning.get("deleted_at") or ""),
+                    "date": date, "ts": ts, "state_changed_at": winning_state_at,
+                    "seq": seq, "client_id": client_id,
+                })
+                state["done_overrides"][mark] = ov
+                updated += 1
+            else:
+                unchanged += 1
+
+            if winning["deleted"] or winning["done"] or "text" in row or "due_time" in row:
                 sup = state["suppressed_marks"]
                 entry = dict(sup.get(mark) or {})
-                entry.update({"deleted": bool(cur.get("deleted")), "text": cur.get("text", ""),
-                              "due_time": cur.get("due_time", ""),
-                              "content_mark": cur.get("content_mark") or entry.get("content_mark") or "",
+                entry.update({"deleted": winning["deleted"], "text": winning["text"],
+                              "due_time": winning["due_time"],
+                              "content_mark": str((old or {}).get("content_mark")
+                                                  or row.get("content_mark")
+                                                  or entry.get("content_mark") or ""),
                               "date": date, "ts": ts})
                 sup[mark] = entry
+                if len(sup) > 5000:
+                    keys = sorted(sup, key=lambda k: sup[k].get("ts", 0))[-5000:]
+                    state["suppressed_marks"] = {k: sup[k] for k in keys}
             rec = raw["records"].get(mark)
             if rec:
                 rec["triaged"] = True
                 rec["sent_to_deepseek"] = True
+        if len(state["done_overrides"]) > 5000:
+            keys = sorted(state["done_overrides"], key=lambda k: state["done_overrides"][k].get("ts", 0))[-5000:]
+            state["done_overrides"] = {k: state["done_overrides"][k] for k in keys}
         merged = sorted(by_mark.values(), key=sort_key, reverse=True)
+        state["seq"] = max(state["seq"], max((int(x.get("seq") or 0) for x in merged), default=0))
         save_todos(merged)
         atomic_write_json(STATE_FILE, state)
         atomic_write_json(RAW_FILE, raw)
-        return {"ok": True, "restored": restored, "total": len(merged), "seq": state["seq"]}
+        return {"ok": True, "restored": restored, "updated": updated,
+                "unchanged": unchanged, "total": len(merged), "seq": state["seq"],
+                "server_time": now}
 
 
 def set_done(mark: str, done: bool, client_id: str) -> dict:
@@ -536,6 +626,33 @@ def record_client_seen(client_id: str) -> None:
         c["last_seen"] = now_str()
         state["clients"][client_id] = c
         atomic_write_json(STATE_FILE, state)
+
+
+def backfill_done_suppression() -> int:
+    """把已有 done_overrides 中 done=true 的标记补进 suppressed_marks（不标删除），
+    防止历史已完成待办在旧消息重传/重新整理时复活。"""
+    count = 0
+    with _LOCK:
+        state = load_state()
+        raw = load_raw()["records"]
+        todos = {str(x.get("mark")): x for x in load_todos()["items"]}
+        sup = state["suppressed_marks"]
+        ts = time.time()
+        for mark, ov in state["done_overrides"].items():
+            if not ov.get("done") or ov.get("deleted") or mark in sup:
+                continue
+            rec = raw.get(mark) or todos.get(mark) or {}
+            cm = str(rec.get("content_mark") or "")
+            if not cm and rec.get("content"):
+                cm = marker.content_mark_of_record(rec)
+            sup[mark] = {
+                "deleted": False, "text": "", "due_time": "", "content_mark": cm,
+                "date": str(ov.get("date") or rec.get("date") or "")[:10], "ts": ts,
+            }
+            count += 1
+        if count:
+            atomic_write_json(STATE_FILE, state)
+    return count
 
 
 def record_triage_result(calls_delta: int = 1, error: str = "") -> None:

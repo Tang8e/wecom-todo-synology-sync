@@ -165,21 +165,59 @@ def post_manual_todo(todo: dict) -> dict:
     })
 
 
-def post_done(mark: str, done: bool) -> dict:
+def post_done(mark: str, done: bool, state_changed_at=None) -> dict:
     sc = server_config()
-    return call_api(sc, "POST", "/api/todos/state", {
-        "client_id": sc["client_id"], "mark": mark, "done": bool(done),
-        "base_date": app_config.get_base_date(),
-    })
+    body = {"client_id": sc["client_id"], "mark": mark, "done": bool(done),
+            "base_date": app_config.get_base_date()}
+    if state_changed_at is not None:
+        body["state_changed_at"] = float(state_changed_at)
+    return call_api(sc, "POST", "/api/todos/state", body)
 
 
-def post_todo_update(mark: str, fields: dict) -> dict:
+def post_todo_update(mark: str, fields: dict, state_changed_at=None) -> dict:
     """统一推送勾选/编辑/完成时间/软删除与恢复到群晖。"""
     sc = server_config()
     body = {"client_id": sc["client_id"], "mark": mark,
             "base_date": app_config.get_base_date()}
     body.update(fields)
+    if state_changed_at is not None:
+        body["state_changed_at"] = float(state_changed_at)
     return call_api(sc, "POST", "/api/todos/update", body)
+
+
+def post_todos_sync(items: list) -> dict:
+    """同步前上传本机全部待办内容、状态及最后状态变动时间，由服务端按时间合并账本。"""
+    sc = server_config()
+    base_date = app_config.get_base_date()
+    rows = []
+    for x in items:
+        if not isinstance(x, dict) or not str(x.get("text") or "").strip():
+            continue
+        d = str(x.get("date") or str(x.get("time") or "")[:10])[:10]
+        if base_date and d and d < base_date:
+            continue
+        rows.append({
+            "id": str(x.get("id") or x.get("mark") or ""),
+            "mark": str(x.get("mark") or x.get("id") or ""),
+            "content_mark": str(x.get("content_mark") or ""),
+            "source_msg_id": str(x.get("source_msg_id") or ""),
+            "text": str(x.get("text") or "").strip()[:120],
+            "source": str(x.get("source") or ""),
+            "time": str(x.get("time") or ""),
+            "date": d,
+            "due_time": str(x.get("due_time") or ""),
+            "done": bool(x.get("done", False)),
+            "deleted": bool(x.get("deleted", False)),
+            "deleted_at": str(x.get("deleted_at") or ""),
+            "pre_delete_done": x.get("pre_delete_done"),
+            "origin": str(x.get("origin") or ""),
+            "updated_at": str(x.get("updated_at") or ""),
+            "state_changed_at": todo_state.epoch_of(x.get("state_changed_at"))
+                                or todo_state.epoch_of(x.get("updated_at")),
+        })
+    return call_api(sc, "POST", "/api/todos/sync", {
+        "client_id": sc["client_id"], "base_date": base_date, "todos": rows,
+    })
 
 
 def _similar_to_existing(item: dict, by_mark: dict) -> bool:
@@ -260,11 +298,19 @@ def merge_todos_by_mark(local_items: list, incoming_items: list,
         row.setdefault("done", False)
         row.setdefault("due_time", "")
         row.setdefault("deleted", False)
+        row["state_changed_at"] = (todo_state.epoch_of(item.get("state_changed_at"))
+                                   or todo_state.epoch_of(item.get("updated_at")))
         by_mark[m] = row
         stats["added"] += 1
-    # 勾选/编辑/软删除状态同步（不参与待办内容合并）
+    # 勾选/编辑/软删除状态同步（按最后状态变动时间仲裁，不参与待办内容合并）
     for m, ov in (done_overrides or {}).items():
         if not isinstance(ov, dict) or m not in by_mark:
+            continue
+        local_at = todo_state.epoch_of(by_mark[m].get("state_changed_at"))
+        ov_at = todo_state.epoch_of(ov.get("state_changed_at"))
+        if ov_at <= 0:
+            ov_at = todo_state.epoch_of(ov.get("ts"))  # 兼容旧账本
+        if local_at > 0 and ov_at > 0 and ov_at <= local_at:
             continue
         for key in ("done", "deleted", "text", "due_time", "deleted_at", "pre_delete_done"):
             if key in ov:
@@ -272,6 +318,7 @@ def merge_todos_by_mark(local_items: list, incoming_items: list,
                 if key in ("text", "due_time") and not str(ov[key] or "").strip():
                     continue
                 by_mark[m][key] = ov[key]
+        by_mark[m]["state_changed_at"] = ov_at or local_at
         if by_mark[m].get("deleted"):
             by_mark[m].setdefault("pre_delete_done", bool(by_mark[m].get("done", False)))
     return sorted(by_mark.values(), key=todo_state.sort_key, reverse=True), stats

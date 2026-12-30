@@ -155,7 +155,7 @@ class MainActivity : AppCompatActivity() {
         cbPerTodoNotify.setOnCheckedChangeListener { _, enabled ->
             AppPrefs.savePerTodoNotify(this, enabled)
             if (!enabled) TodoNotifier.clearNewAlert(this)
-            TodoNotifier.refreshSummary(this, store.loadTodos())
+            TodoNotifier.refreshSummary(this, visibleTodos())
         }
         cbTripleTapCheck = findViewById(R.id.cbTripleTapCheck)
         cbTripleTapCheck.isChecked = AppPrefs.tripleTapCheck(this)
@@ -357,6 +357,12 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    /** 界面只展示基准日及之后的待办；无日期条目保留，与电脑端 within_base_date 一致。 */
+    private fun visibleTodos(): List<TodoItem> {
+        val bd = AppPrefs.baseDate(this)
+        return store.loadTodos().filter { bd.isBlank() || it.date.isBlank() || it.date >= bd }
+    }
+
     /** 选择基准日：initial=true 时同时清空本机旧聊天记录、待办与账本。 */
     private fun pickBaseDate(initial: Boolean = false) {
         val cal = Calendar.getInstance()
@@ -368,6 +374,13 @@ class MainActivity : AppCompatActivity() {
                 AppPrefs.setSyncCursor(this, 0L)
                 AppPrefs.setSyncTs(this, 0.0)
                 TodoNotifier.refreshSummary(this, emptyList())
+            } else {
+                // 非首次改基准日：清掉本地早于基准日的旧待办（含已完成/已删除），
+                // 并重置同步游标以按新基准日重新拉取，避免两端数量对不上。
+                val removed = LocalStore(this).pruneTodosBefore(value)
+                AppPrefs.setSyncCursor(this, 0L)
+                AppPrefs.setSyncTs(this, 0.0)
+                if (removed > 0) Toast.makeText(this, "已清理基准日前 $removed 条旧待办", Toast.LENGTH_SHORT).show()
             }
             refresh()
             if (AppPrefs.serverEnabled(this)) SseClient.start(this)
@@ -886,7 +899,7 @@ class MainActivity : AppCompatActivity() {
             todoPageCache.fill(null)
         }
 
-        val todos = store.loadTodos()
+        val todos = visibleTodos()
         if (!forTabSwitch) {
             store.appendLog("界面读库 ${todos.map { "${it.mark.take(12)}:done=${it.done},del=${it.deleted}" }}")
         }

@@ -191,7 +191,7 @@ def track_local_done(todos: list) -> None:
     write_json(LOCAL_DONE, pending)
 
 
-def record_done_change(mark: str, done: bool) -> None:
+def record_done_change(mark: str, done: bool, state_changed_at: float = 0.0) -> None:
     """浮窗勾选时立即记录变更并推送到群晖；连不上则留待补传。"""
     if not mark:
         return
@@ -205,7 +205,7 @@ def record_done_change(mark: str, done: bool) -> None:
     write_json(LAST_DONE, current)
     write_json(LOCAL_DONE, pending)
     try:
-        sync_client.post_done(mark, done)
+        sync_client.post_done(mark, done, state_changed_at=state_changed_at or None)
         pending.pop(mark, None)
         write_json(LOCAL_DONE, pending)
     except Exception:
@@ -228,7 +228,7 @@ def flush_local_done() -> int:
     return ok
 
 
-def record_todo_update(mark: str, fields: dict) -> None:
+def record_todo_update(mark: str, fields: dict, state_changed_at: float = 0.0) -> None:
     """浮窗编辑/删除/恢复时立即记录抑制标记并推送群晖；离线则留待补传。"""
     if not mark or not fields:
         return
@@ -240,7 +240,7 @@ def record_todo_update(mark: str, fields: dict) -> None:
     # 统一写入抑制表：编辑/删除过的标记再次采集时不会生成待办
     todo_state.save_suppressed_entry(mark, fields)
     try:
-        sync_client.post_todo_update(mark, fields)
+        sync_client.post_todo_update(mark, fields, state_changed_at=state_changed_at or None)
         q = read_json(LOCAL_UPDATES, {})
         q.pop(mark, None)
         write_json(LOCAL_UPDATES, q)
@@ -269,12 +269,24 @@ def sync_only(status: str = "群晖在线（mTLS）", flushed: int = 0, merged: 
     """仅做增量同步分发（不采集聊天记录）：供 SSE 事件和正常轮次共用。"""
     merged = merged or []
     try:
+        # 先推送本机尚未同步的勾选/编辑/删除，避免随后下发的 done_overrides 把本地变更覆盖回去
+        flushed += flush_local_done()
+        flushed += flush_local_updates()
         # 补传离线期间手动添加的待办，再拉取群晖统一整理后分发的待办
         flushed_manual = manual_todo.flush_outbox()
         if flushed_manual:
             log("补传离线手动待办 %d 条" % flushed_manual)
         local_todos = read_json(TODOS, {"items": []})
+        track_local_done(local_todos.get("items", []) if isinstance(local_todos, dict) else [])
         local_items = local_todos.get("items", []) if isinstance(local_todos, dict) else []
+        # 同步第一步：先上传本机全部待办内容与状态及最后状态变动时间，由服务端按时间合并账本
+        try:
+            uploaded_state = sync_client.post_todos_sync(local_items)
+            log("待办状态上传 %d 条 -> 服务端合并新增 %d, 更新 %d, 未变 %d" % (
+                len(local_items), uploaded_state.get("restored", 0),
+                uploaded_state.get("updated", 0), uploaded_state.get("unchanged", 0)))
+        except Exception as e:
+            log("待办状态上传失败：%s" % str(e)[:120])
         sync = sync_client.sync_todos(full=False)
         # 服务端重建为空库（stats.todos_total=0）才回推本地待办；增量拉取为空不代表空库
         srv_total = int((sync.get("stats") or {}).get("todos_total", -1))
@@ -312,7 +324,6 @@ def sync_only(status: str = "群晖在线（mTLS）", flushed: int = 0, merged: 
             log("已清除空正文待办 %d 条" % (before_clean - len(new_items)))
         new_items.sort(key=todo_state.sort_key, reverse=True)
         write_json(TODOS, {"items": new_items})
-        track_local_done(new_items)
         set_mode("online", "%s；分发待办新增 %d，同标记跳过 %d，同内容跳过 %d，标记不匹配 %d，同步勾选 %d" % (
             status, stats["added"], stats["duplicate_mark"], stats["duplicate_content"],
             stats["unmatched_mark"], flushed))

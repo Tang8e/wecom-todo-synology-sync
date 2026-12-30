@@ -10,6 +10,8 @@
   GET  /api/sync?since_seq=N    获取待办分发与勾选状态同步
   GET  /api/events?since_seq=N  SSE 长连接：待办/状态/已查看变更即时推送（30秒心跳）
   POST /api/todos/manual        手动添加待办（manual: 标记，按标记去重并分发）
+  POST /api/todos/sync          客户端上传待办内容与状态及最后变动时间，服务端按时间合并账本
+  POST /api/todos/restore       兼容旧接口：回推本地待办（同 /api/todos/sync）
   POST /api/todos/state         同步某条待办的勾选（兼容旧接口）
   POST /api/todos/update        同步待办的勾选/编辑/完成时间/软删除与恢复
   POST /api/seen                上报已查看进度 seq（跨端清除新待办提示）
@@ -131,6 +133,19 @@ def daily_backup_loop() -> None:
                 dest.name, dest.stat().st_size / 1024 / 1024, BACKUP_KEEP))
         except Exception as e:
             store.log("每日备份失败：%s" % str(e)[:120])
+
+
+def periodic_triage_loop() -> None:
+    """每 5 分钟排空积压的待整理原始记录，避免没有新消息时旧消息一直不整理。"""
+    while True:
+        time.sleep(300)
+        try:
+            with _TRIAGE_LOCK:
+                res = triage.run_triage(force=False)
+            if res.get("ok") or res.get("error"):
+                store.log("定时整理：%s" % str(res.get("candidates", res.get("error", "skipped")))[:120])
+        except Exception as e:
+            store.log("定时整理异常：%s" % str(e)[:120])
 
 
 def rate_ok(fingerprint: str) -> bool:
@@ -398,10 +413,10 @@ class Handler(BaseHTTPRequestHandler):
             }
             return self._send(200, {"ok": True, **store.add_manual_todo(item)})
 
-        if path == "/api/todos/restore":
+        if path in ("/api/todos/sync", "/api/todos/restore"):
             items = data.get("todos")
-            if not isinstance(items, list) or len(items) > 500:
-                return self._send(400, {"ok": False, "error": "todos 必须是长度 <= 500 的数组"})
+            if not isinstance(items, list) or len(items) > 2000:
+                return self._send(400, {"ok": False, "error": "todos 必须是长度 <= 2000 的数组"})
             base_date = str(data.get("base_date") or "").strip()[:10]
             try:
                 if base_date:
@@ -442,7 +457,8 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 base_date = ""
             return self._send(200, store.update_todo(
-                mark, fields, str(data.get("client_id") or cert_name or ""), base_date
+                mark, fields, str(data.get("client_id") or cert_name or ""), base_date,
+                state_changed_at=data.get("state_changed_at")
             ))
 
         if path == "/api/seen":
@@ -498,6 +514,9 @@ def main():
     if mig.get("migrated"):
         store.log("SQLite 迁移完成：%s；旧文件已备份 %s" % (
             mig.get("counts"), ",".join(mig.get("files") or [])))
+    backfilled = store.backfill_done_suppression()
+    if backfilled:
+        store.log("历史已完成待办抑制账本补齐：%d 条" % backfilled)
     # 启动时对已有待办做一次近似正文去重：不同群转发的同一通知按一条消息算
     try:
         existing = store.load_todos()["items"]
@@ -518,6 +537,7 @@ def main():
     ))
     threading.Thread(target=daily_backup_loop, daemon=True, name="daily-backup").start()
     threading.Thread(target=sse_cleanup_loop, daemon=True, name="sse-cleanup").start()
+    threading.Thread(target=periodic_triage_loop, daemon=True, name="periodic-triage").start()
     try:
         httpd.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:

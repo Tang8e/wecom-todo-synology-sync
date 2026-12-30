@@ -37,6 +37,7 @@ import pc_log
 import todo_state
 STATE_DIR = ROOT / "state"
 DATA_FILE = STATE_DIR / "todos.json"
+POS_FILE = STATE_DIR / ".window_pos.json"
 POLL_MS = 2000
 BALANCE_AUTO_INTERVAL = 30 * 60  # 余额自动查询间隔（秒），GET /user/balance 不计费
 WIN_W, WIN_H = 330, 500
@@ -93,6 +94,8 @@ def normalize_items(raw) -> list:
             "deleted_at": str(row.get("deleted_at") or ""),
             "pre_delete_done": row.get("pre_delete_done"),
             "updated_at": str(row.get("updated_at") or ""),
+            "state_changed_at": todo_state.epoch_of(row.get("state_changed_at"))
+                                or todo_state.epoch_of(row.get("updated_at")),
         })
     return items
 
@@ -105,11 +108,16 @@ def within_base_date(items: list, base_date: str) -> list:
 
 
 def load_raw_items(path: Path | None = None) -> list:
-    """读取全部条目（不按基准日过滤），用于写回时保护基准日之前的历史数据。"""
+    """读取全部条目（不按基准日过滤），用于写回时保护基准日之前的历史数据。
+
+    注意：读取失败（如数据库被其他进程短暂锁住）时绝不能写入空列表，
+    否则一次瞬时异常就会把整张 todos 表清空。
+    """
     path = path or DATA_FILE
     data = pc_db.read_json(path, None)
     if data is None:
-        atomic_write_json(path, {"items": []})
+        return []
+    if not isinstance(data, dict):
         return []
     return normalize_items(data)
 
@@ -238,14 +246,28 @@ class TodoWindow:
         win_h = min(WIN_H, sh - 80)
         win_x = sw - WIN_W - DOCK_GAP
         win_y = 60
-        self.root.geometry(f"{WIN_W}x{win_h}+{win_x}+{win_y}")
-        # 缩小后的小标签与主窗口共用右下角，保证边框严格对齐
-        tab_x, tab_y = win_x + WIN_W - TAB_W, win_y + win_h - TAB_H
-        self.tab.geometry(f"{TAB_W}x{TAB_H}+{tab_x}+{tab_y}")
-        # 统一用 geometry 的窗口坐标记录位置，避免 winfo_rooty() 与 geometry 混用导致每轮收起/展开累积下移
         self._win_size = (WIN_W, win_h)
+        saved = pc_db.read_json(POS_FILE, {}) or {}
+        saved = saved if isinstance(saved, dict) else {}
+        if "win_x" in saved and "win_y" in saved:
+            # 记住的位置按当前屏幕范围钳制，换不同分辨率电脑也不会跑到屏幕外
+            win_x, win_y = self._clamp_pos(saved["win_x"], saved["win_y"], WIN_W, win_h)
+        self.root.geometry(f"{WIN_W}x{win_h}+{win_x}+{win_y}")
+        # 缩小标签始终吸附屏幕左/右侧边缘；纵向按记住位置恢复
+        tab_x, tab_y = win_x + WIN_W - TAB_W, win_y + win_h - TAB_H
+        if "tab_x" in saved and "tab_y" in saved:
+            tab_x, tab_y = self._snap_tab_side(saved["tab_x"], saved["tab_y"])
+        else:
+            tab_x, tab_y = self._snap_tab_side(tab_x, tab_y)
+        self.tab.geometry(f"{TAB_W}x{TAB_H}+{tab_x}+{tab_y}")
+        # 主窗口坐标是最小化/还原的唯一锚点，不用 winfo_rooty() 反推，避免每轮累积漂移
         self._win_pos = (win_x, win_y)
         self._tab_pos = (tab_x, tab_y)
+        if bool(saved.get("hidden")):
+            self.hidden = True
+            self.root.withdraw()
+            self.tab.deiconify()
+            self.tab.attributes("-topmost", True)
 
         self.root.bind("<Button-3>", self._menu)
         self.tab.bind("<Button-3>", self._menu)
@@ -254,7 +276,8 @@ class TodoWindow:
             w.bind("<Enter>", self._on_pointer_enter)
             w.bind("<Motion>", self._on_pointer_enter)
             w.bind("<Leave>", self._on_pointer_leave)
-        self.root.deiconify()
+        if not self.hidden:
+            self.root.deiconify()
         self._refresh_cache_stats()
         self._refresh_today_cost()
         self._refresh_server_status()
@@ -281,8 +304,8 @@ class TodoWindow:
         )
         self.title_lbl.pack(side="left", fill="x", expand=True)
 
-        # 右上角同步按钮隐藏：常驻显示「-」提示这是隐藏按钮，点击后收起整个浮窗（缩成侧边「待办」标签）；
-        # 点群晖状态同步完成时仍短暂显示 ✓ 提示，再恢复「-」
+        # 右上角唯一隐藏按钮：常驻显示「-」，点击收起整个浮窗（缩成侧边「待办」标签）；
+        # 点群晖状态同步完成时短暂显示 ✓ 提示，再恢复「-」
         self.sync_btn = tk.Label(
             self.header, text="-", bg=HEADER, fg=MUTED, font=self.font_title,
             width=3, cursor="hand2"
@@ -297,19 +320,19 @@ class TodoWindow:
         self.status_lbl.pack(side="right", fill="y")
         self.status_lbl.bind("<Button-1>", lambda e: self._manual_sync())
 
+        # 基准日仅作状态显示，不弹窗；需要调整时仍可从右键菜单「设置基准日」进入
+        self.date_btn = tk.Label(
+            self.header, text="基准日", bg=HEADER, fg=MUTED,
+            font=self.font_small, width=10
+        )
+        self.date_btn.pack(side="right", fill="y")
+
         self.add_btn = tk.Label(
             self.header, text="＋", bg=HEADER, fg=ACCENT, font=self.font_title,
             width=3, cursor="hand2"
         )
         self.add_btn.pack(side="right", fill="y")
         self.add_btn.bind("<Button-1>", lambda e: self._manual_add())
-
-        self.hide_btn = tk.Label(
-            self.header, text="—", bg=HEADER, fg=MUTED, font=self.font_title,
-            width=3, cursor="hand2"
-        )
-        self.hide_btn.pack(side="right", fill="y")
-        self.hide_btn.bind("<Button-1>", lambda e: self.hide())
 
         self.header.bind("<ButtonPress-1>", self._start_drag)
         self.header.bind("<B1-Motion>", self._on_drag)
@@ -498,62 +521,126 @@ class TodoWindow:
             except tk.TclError:
                 pass
 
+    def _screen_bounds(self):
+        """返回虚拟桌面范围，兼容不同分辨率与多显示器。"""
+        try:
+            vx, vy = self.root.winfo_vrootx(), self.root.winfo_vrooty()
+            vw, vh = self.root.winfo_vrootwidth(), self.root.winfo_vrootheight()
+            if vw > 0 and vh > 0:
+                return vx, vy, vw, vh
+        except tk.TclError:
+            pass
+        return 0, 0, self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+
+    def _clamp_pos(self, x, y, w, h):
+        """把窗口坐标限制在虚拟桌面内，换分辨率或换电脑也不会跑到屏幕外。"""
+        vx, vy, vw, vh = self._screen_bounds()
+        x = int(max(vx, min(int(x), vx + vw - w)))
+        y = int(max(vy, min(int(y), vy + vh - 40)))
+        return x, y
+
+    def _snap_tab_side(self, x, y):
+        """最小化「待办」小标签始终吸附虚拟桌面左/右侧边缘，纵向位置保留。"""
+        vx, vy, vw, vh = self._screen_bounds()
+        left, right = vx, vx + vw - TAB_W
+        sx = left if abs(int(x) - left) <= abs(right - int(x)) else right
+        sy = int(max(vy, min(int(y), vy + vh - TAB_H)))
+        return sx, sy
+
+    def _snap_window_edge(self, x, y, w, h):
+        """主窗口松手时靠近屏幕左/右边缘（60px 内）自动吸附，否则保持放下位置。"""
+        vx, vy, vw, vh = self._screen_bounds()
+        left, right = vx, vx + vw - w
+        thresh = 60
+        if abs(int(x) - left) <= thresh:
+            x = left
+        elif abs(int(x) - right) <= thresh:
+            x = right
+        return int(x), int(y)
+
+    def _save_window_pos(self):
+        try:
+            pc_db.write_json(POS_FILE, {
+                "win_x": int(self._win_pos[0]), "win_y": int(self._win_pos[1]),
+                "tab_x": int(self._tab_pos[0]), "tab_y": int(self._tab_pos[1]),
+                "hidden": 1 if self.hidden else 0,
+            })
+        except Exception as e:
+            pc_log.log_error("ui_save_pos", e)
+
+    def _enforce_window_pos(self):
+        """非拖动时按记忆位置归位：防止系统挪动、分辨率变化导致浮窗/小标签漂移。"""
+        if self._drag:
+            return
+        try:
+            win = self.tab if self.hidden else self.root
+            if not win.winfo_ismapped():
+                return
+            w, h = (TAB_W, TAB_H) if self.hidden else self._win_size
+            exp_x, exp_y = self._tab_pos if self.hidden else self._win_pos
+            exp_x, exp_y = (self._snap_tab_side(exp_x, exp_y) if self.hidden
+                            else self._clamp_pos(exp_x, exp_y, w, h))
+            if (exp_x, exp_y) != (self._tab_pos if self.hidden else self._win_pos):
+                if self.hidden:
+                    self._tab_pos = (exp_x, exp_y)
+                else:
+                    self._win_pos = (exp_x, exp_y)
+                self._save_window_pos()
+            act_x, act_y = win.winfo_rootx(), win.winfo_rooty()
+            if abs(act_x - exp_x) > 2 or abs(act_y - exp_y) > 2:
+                win.geometry(f"+{exp_x}+{exp_y}")
+        except tk.TclError:
+            pass
+
     def _start_drag(self, event):
-        widget = event.widget
-        root_x = widget.winfo_rootx()
-        root_y = widget.winfo_rooty()
-        self._drag = (event.x_root - root_x, event.y_root - root_y, widget)
+        target = self.tab if self.hidden else self.root
+        # 始终以顶层窗口坐标为基准，避免子控件 padx 造成拖动/收起时位置漂移
+        root_x, root_y = target.winfo_rootx(), target.winfo_rooty()
+        self._drag = (event.x_root - root_x, event.y_root - root_y, target)
 
     def _on_drag(self, event):
         if not self._drag:
             return
-        dx, dy, _ = self._drag
-        x, y = event.x_root - dx, event.y_root - dy
+        dx, dy, target = self._drag
+        w, h = (TAB_W, TAB_H) if self.hidden else self._win_size
+        x, y = self._clamp_pos(event.x_root - dx, event.y_root - dy, w, h)
         if self.hidden:
+            # 小标签拖动过程中可横向移动，松手时自动吸附到最近侧边
             self._tab_pos = (x, y)
         else:
             self._win_pos = (x, y)
-        target = self.tab if self.hidden else self.root
         target.geometry(f"+{x}+{y}")
 
-    def _dock_side(self, win) -> str:
-        sw = self.root.winfo_screenwidth()
-        if win is self.root:
-            x, w = self._win_pos[0], self._win_size[0]
-        else:
-            x, w = self._tab_pos[0], TAB_W
-        return "right" if x + w / 2 > sw / 2 else "left"
-
     def _end_drag(self, event):
+        # 主窗口靠近边缘自动吸附、其余位置记住放下位置；最小化小标签始终吸附到屏幕侧边
         if not self._drag:
             return
-        target = self.tab if self.hidden else self.root
-        sw = self.root.winfo_screenwidth()
-        x, y = self._tab_pos if self.hidden else self._win_pos
-        w = TAB_W if self.hidden else self._win_size[0]
-        gx = sw - w - DOCK_GAP if x + w / 2 > sw / 2 else DOCK_GAP
-        target.geometry(f"+{gx}+{y}")
-        if self.hidden:
-            self._tab_pos = (gx, y)
-        else:
-            self._win_pos = (gx, y)
         self._drag = None
+        if self.hidden:
+            tx, ty = self._snap_tab_side(*self._tab_pos)
+            self._tab_pos = (tx, ty)
+            self.tab.geometry(f"+{tx}+{ty}")
+        else:
+            wx, wy = self._snap_window_edge(*self._win_pos, *self._win_size)
+            self._win_pos = (wx, wy)
+            self.root.geometry(f"+{wx}+{wy}")
+        self._enforce_window_pos()
+        self._save_window_pos()
 
     def _align_tab_to_root(self):
-        """缩小：把小标签放到主窗口同侧、下边缘与主窗口下边缘对齐。"""
+        """缩小：小标签吸附到最近侧边，纵向跟随主窗口底部并保留原贴边侧。"""
         rx, ry = self._win_pos
-        rw, rh = self._win_size
-        tx = (rx + rw - TAB_W) if self._dock_side(self.root) == "right" else rx
-        ty = ry + rh - TAB_H
+        rh = self._win_size[1]
+        vx, vy, vw, vh = self._screen_bounds()
+        left, right = vx, vx + vw - TAB_W
+        on_left = abs(self._tab_pos[0] - left) <= abs(self._tab_pos[0] - right)
+        tx, ty = self._snap_tab_side(left if on_left else right, ry + rh - TAB_H)
         self._tab_pos = (tx, ty)
         self.tab.geometry(f"{TAB_W}x{TAB_H}+{tx}+{ty}")
 
     def _align_root_to_tab(self):
-        """展开：主窗口恢复后与小标签共用同一侧与下边缘。"""
-        tx, ty = self._tab_pos
-        rw, rh = self._win_size
-        rx = (tx + TAB_W - rw) if self._dock_side(self.tab) == "right" else tx
-        ry = ty + TAB_H - rh
+        """展开：直接还原到最小化前记住的主窗口位置，不从小标签反推，杜绝累积漂移。"""
+        rx, ry = self._clamp_pos(self._win_pos[0], self._win_pos[1], *self._win_size)
         self._win_pos = (rx, ry)
         self.root.geometry(f"+{rx}+{ry}")
 
@@ -563,6 +650,7 @@ class TodoWindow:
         self.root.withdraw()
         self.tab.deiconify()
         self.tab.attributes("-topmost", True)
+        self._save_window_pos()
 
     def show(self):
         self._align_root_to_tab()
@@ -570,6 +658,7 @@ class TodoWindow:
         self.tab.withdraw()
         self.root.deiconify()
         self._bring_front()
+        self._save_window_pos()
 
     def _bring_front(self):
         self.root.attributes("-topmost", True)
@@ -610,8 +699,11 @@ class TodoWindow:
     def _set_base_date(self):
         try:
             import base_date_picker
-            chosen = base_date_picker.pick_base_date(force=True)
-            if chosen:
+            chosen = base_date_picker.pick_base_date(force=True, parent=self.root)
+            if chosen is not None:
+                # 关键：改完基准日后要用新基准日重新读库，否则 self.items 仍是旧列表，看起来像没生效
+                self.items = load_state()
+                self.signature = self._sig(self.items)
                 self.refresh()
                 self._poll()
         except Exception as e:
@@ -737,10 +829,13 @@ class TodoWindow:
                 lbl.configure(text=state[0], bg=state[1], fg=state[2])
         self._tab_state = states
         base_date = app_config.get_base_date()
-        since = ("自 %s 起 · " % base_date[5:].replace("-", "/")) if base_date else ""
-        title = f"工作待办 · {since}{len(pending)} 项"
+        # 基准日单独显示在右侧可点击的 date_btn，标题里不再重复，避免顶栏被挤窄裁字
+        title = f"工作待办 · {len(pending)} 项"
         if self.title_lbl.cget("text") != title:
             self.title_lbl.configure(text=title)
+        date_text = (base_date[5:].replace("-", "/") + "起") if base_date else "全部"
+        if hasattr(self, "date_btn") and self.date_btn.cget("text") != date_text:
+            self.date_btn.configure(text=date_text)
         return pending, done, deleted
 
     def _sync_scroll(self):
@@ -805,7 +900,7 @@ class TodoWindow:
         self.pages[idx].tkraise()
         self._sync_scroll()
 
-    def _push_update(self, mark: str, fields: dict):
+    def _push_update(self, mark: str, fields: dict, state_changed_at: float = 0.0):
         """把编辑/删除/恢复立即同步到群晖；离线时留下抑制标记待补传。"""
         if not mark:
             return
@@ -813,7 +908,7 @@ class TodoWindow:
             try:
                 sys.path.insert(0, str(ROOT))
                 import client as pc_client
-                pc_client.record_todo_update(mark, fields)
+                pc_client.record_todo_update(mark, fields, state_changed_at=state_changed_at)
             except Exception as e:
                 pc_log.log_error("ui_todo_update", e)
         threading.Thread(target=work, daemon=True).start()
@@ -821,10 +916,11 @@ class TodoWindow:
     def _toggle(self, item_id):
         done_val = None
         done_mark = item_id
+        state_changed_at = 0.0
         for item in self.items:
             if item["id"] == item_id:
                 item["done"] = not item["done"]
-                item["updated_at"] = todo_state.now_str()
+                state_changed_at = todo_state.bump_state_changed_at(item)
                 done_val = item["done"]
                 done_mark = item.get("mark") or item_id
                 break
@@ -835,7 +931,7 @@ class TodoWindow:
             def work():
                 try:
                     import client as pc_client
-                    pc_client.record_done_change(done_mark, done_val)
+                    pc_client.record_done_change(done_mark, done_val, state_changed_at=state_changed_at)
                 except Exception as e:
                     pc_log.log_error("ui_done_sync", e)
             threading.Thread(target=work, daemon=True).start()
@@ -872,12 +968,13 @@ class TodoWindow:
                 if row["id"] == item_id:
                     row["text"] = text
                     row["due_time"] = due_time
-                    row["updated_at"] = todo_state.now_str()
+                    todo_state.bump_state_changed_at(row)
                     break
             win.destroy()
             self._persist_async()
             self.refresh()
-            self._push_update(item.get("mark") or item_id, {"text": text, "due_time": due_time})
+            self._push_update(item.get("mark") or item_id, {"text": text, "due_time": due_time},
+                              todo_state.epoch_of(row.get("state_changed_at")))
 
         tk.Button(win, text="保存", command=submit, bg=ACCENT, fg="#FFFFFF",
                   relief="flat", width=10).pack(side="right", padx=12, pady=(0, 12))
@@ -894,11 +991,11 @@ class TodoWindow:
                 if item.get("pre_delete_done") is None:
                     item["pre_delete_done"] = bool(item.get("done", False))
                 item["deleted_at"] = now
-                item["updated_at"] = now
+                todo_state.bump_state_changed_at(item)
                 mark = item.get("mark") or item_id
                 self._remove_row(item_id)
                 self._persist_async()
-                self._push_update(mark, {"deleted": True})
+                self._push_update(mark, {"deleted": True}, todo_state.epoch_of(item.get("state_changed_at")))
                 return
 
     def _restore_todo(self, item_id):
@@ -910,12 +1007,12 @@ class TodoWindow:
                 item["deleted_at"] = ""
                 if item.get("pre_delete_done") is not None:
                     item["done"] = bool(item["pre_delete_done"])
-                item["updated_at"] = now
+                todo_state.bump_state_changed_at(item)
                 mark = item.get("mark") or item_id
                 fields = {"deleted": False, "done": bool(item["done"])}
                 self._remove_row(item_id)
                 self._persist_async()
-                self._push_update(mark, fields)
+                self._push_update(mark, fields, todo_state.epoch_of(item.get("state_changed_at")))
                 return
 
     def _render_page(self, idx: int, items: list):
@@ -1178,6 +1275,7 @@ class TodoWindow:
         if self._flash_job is None and time.time() > self._highlight_until:
             self.header.configure(bg=HEADER)
             self.title_lbl.configure(bg=HEADER)
+        self._enforce_window_pos()
         self.root.after(POLL_MS, self._poll)
 
     def run(self):

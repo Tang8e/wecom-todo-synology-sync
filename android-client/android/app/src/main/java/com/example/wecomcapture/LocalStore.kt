@@ -404,6 +404,8 @@ class LocalStore(ctx: Context) {
             if (cm.isNotBlank() && byContent.containsKey(cm)) continue      // 相同消息内容特征值，视为同一待办
             if (similarToExisting(it.text, it.time, m)) continue            // 同一通知在不同群转发，按一条消息算
             val row = it.copy(id = m, mark = m).toJson()
+            if (it.stateChangedAt > 0.0) row.put("state_changed_at", it.stateChangedAt)
+            else bumpStateChangedAt(row)
             val ch = changeFields(changes.opt(m))
             if (ch.has("done")) row.put("done", ch.optBoolean("done", false))
             if (ch.has("deleted")) row.put("deleted", ch.optBoolean("deleted", false))
@@ -441,6 +443,35 @@ class LocalStore(ctx: Context) {
         else -> JSONObject()
     }
 
+    /** 把 epoch 秒/毫秒或 YYYY-MM-DD HH:MM:SS 转成 epoch 秒；失败返回 0。 */
+    private fun epochOf(v: Any?): Double {
+        if (v == null) return 0.0
+        if (v is Number) {
+            val d = v.toDouble()
+            return if (d > 1e12) d / 1000.0 else d
+        }
+        val s = v.toString().trim()
+        if (s.isEmpty()) return 0.0
+        val num = s.toDoubleOrNull()
+        if (num != null) return if (num > 1e12) num / 1000.0 else num
+        return try {
+            val fmt = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+            fmt.parse(s.take(19))?.time?.let { it / 1000.0 } ?: 0.0
+        } catch (e: Exception) {
+            0.0
+        }
+    }
+
+    /** 本地状态变动时推进最后状态变动时间（严格递增，避免同秒仲裁失败）。 */
+    private fun bumpStateChangedAt(o: JSONObject): Double {
+        val old = epochOf(o.optDouble("state_changed_at", 0.0))
+        val now = System.currentTimeMillis() / 1000.0
+        val next = maxOf(now, old + 0.001)
+        o.put("state_changed_at", next)
+        o.put("updated_at", TimeUtil.now())
+        return next
+    }
+
     private fun handledEntry(mark: String, cm: String, handled: JSONObject): JSONObject? {
         if (mark.isNotBlank() && handled.has(mark)) return handled.optJSONObject(mark)
         if (cm.isBlank()) return null
@@ -465,6 +496,11 @@ class LocalStore(ctx: Context) {
             val ov = overrides.opt(m) ?: continue
             val fields = changeFields(ov)
             if (fields.length() == 0) continue
+            // 按最后状态变动时间仲裁：服务端账本时间不晚于本地时保留本地状态
+            val localAt = epochOf(o.optDouble("state_changed_at", 0.0))
+            var ovAt = epochOf(fields.optDouble("state_changed_at", 0.0))
+            if (ovAt <= 0.0) ovAt = epochOf(fields.optDouble("ts", 0.0)) // 兼容旧账本
+            if (localAt > 0.0 && ovAt > 0.0 && ovAt <= localAt) continue
             // 本地未同步变更只有在比服务端更新时才优先；否则服务端新覆盖生效并清理本地残留
             if (pending.has(m)) {
                 val localTs = changeFields(pending.opt(m)).optLong("ts", 0L)
@@ -475,6 +511,7 @@ class LocalStore(ctx: Context) {
                 pending.remove(m)
                 pendingChanged = true
             }
+            o.put("state_changed_at", ovAt)
             if (fields.has("done")) o.put("done", fields.optBoolean("done", false))
             appendLog("服务端覆盖 $m done=${o.optBoolean("done", false)} seq=${fields.optLong("seq", 0L)} ts=${fields.optDouble("ts", 0.0)}")
             if (fields.has("text") && fields.optString("text", "").isNotBlank()) {
@@ -524,7 +561,7 @@ class LocalStore(ctx: Context) {
                 val k = it.next()
                 if (k != "ts") o.put(k, fields.opt(k))
             }
-            o.put("updated_at", now)
+            fields.put("state_changed_at", bumpStateChangedAt(o))
             appendLog("本地变更 $m ${fields.toString().take(80)}")
             val ch = readObject(doneChangesFile)
             ch.put(m, fields)
@@ -565,7 +602,7 @@ class LocalStore(ctx: Context) {
                     }
                 }
                 o.put("deleted", deleted)
-                o.put("updated_at", now)
+                fields.put("state_changed_at", bumpStateChangedAt(o))
                 fields.put("ts", System.currentTimeMillis())
                 cm = o.optString("content_mark", "")
                 mark = m
@@ -645,6 +682,33 @@ class LocalStore(ctx: Context) {
 
     fun clearCaptured() = GLOBAL_LOCK.withLock { writeArray(capturedFile, JSONArray()) }
     fun clearTodos() = GLOBAL_LOCK.withLock { writeArray(todosFile, JSONArray()) }
+
+    /** 修改基准日后清除本地早于基准日的待办（含已完成/已删除）及其待同步变更，避免旧记录残留。 */
+    fun pruneTodosBefore(baseDate: String): Int = GLOBAL_LOCK.withLock {
+        if (baseDate.isBlank()) return@withLock 0
+        val arr = readArray(todosFile)
+        val keep = JSONArray()
+        val removed = HashSet<String>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val d = o.optString("date", "")
+            if (d.isNotBlank() && d < baseDate) {
+                val m = o.optString("mark", "").ifBlank { o.optString("id", "") }
+                if (m.isNotBlank()) removed.add(m)
+            } else {
+                keep.put(o)
+            }
+        }
+        if (removed.isEmpty()) return@withLock 0
+        writeArray(todosFile, keep)
+        val ch = readObject(doneChangesFile)
+        var changed = false
+        for (m in removed) {
+            if (ch.has(m)) { ch.remove(m); changed = true }
+        }
+        if (changed) writeObject(doneChangesFile, ch)
+        removed.size
+    }
     /** 清除已完成：改为移入「已删除」页，仍可恢复。 */
     fun clearDoneTodos() = GLOBAL_LOCK.withLock {
         val arr = readArray(todosFile)
@@ -678,9 +742,11 @@ class LocalStore(ctx: Context) {
     fun readLog(): String = GLOBAL_LOCK.withLock {
         val lines = db.readLogText().lineSequence().toList()
         if (lines.isEmpty()) return@withLock "（暂无整理日志）"
-        val a11y = lines.filter { it.contains("[a11y]") || it.contains("无障碍服务") }.takeLast(60)
-        val head = if (a11y.isEmpty()) "" else
-            "【无障碍诊断 ${a11y.size} 条】\n" + a11y.joinToString("\n") + "\n\n【最近日志】\n"
+        val diag = lines.filter {
+            it.contains("[a11y]") || it.contains("[alive]") || it.contains("无障碍服务") || it.contains("通知监听")
+        }.takeLast(80)
+        val head = if (diag.isEmpty()) "" else
+            "【无障碍与保活诊断 ${diag.size} 条】\n" + diag.joinToString("\n") + "\n\n【最近日志】\n"
         head + lines.takeLast(16).joinToString("\n")
     }
 

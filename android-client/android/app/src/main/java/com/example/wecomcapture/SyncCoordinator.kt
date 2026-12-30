@@ -153,10 +153,24 @@ object SyncCoordinator {
         var rejected = 0
         var newTodos = 0
         var doneSynced = 0
+        val baseDate = AppPrefs.baseDate(ctx)
+
+        // 0) 同步第一步：先上传本机全部待办内容与状态及最后状态变动时间，由服务端按时间合并账本
+        val localTodos = store.loadTodos().filter { t ->
+            t.text.isNotBlank() && (baseDate.isBlank() || t.date.isBlank() || t.date >= baseDate)
+        }
+        if (localTodos.isNotEmpty()) {
+            val r = SyncClient.pushTodosSync(ctx, localTodos)
+            if (r.ok) {
+                store.appendLog("待办状态上传 ${localTodos.size} 条 -> 服务端合并新增 " +
+                    "${r.data?.optInt("restored", 0) ?: 0}, 更新 ${r.data?.optInt("updated", 0) ?: 0}")
+            } else {
+                store.appendLog("待办状态上传失败：${r.message}")
+            }
+        }
 
         // 1) 先同步本机勾选/编辑/删除/恢复变更
         val doneChanges = store.pendingDoneChanges()
-        val baseDate = AppPrefs.baseDate(ctx)
         val todoDates = HashMap<String, String>()
         if (baseDate.isNotBlank()) {
             for (t in store.loadTodos()) todoDates[t.localMark] = t.date

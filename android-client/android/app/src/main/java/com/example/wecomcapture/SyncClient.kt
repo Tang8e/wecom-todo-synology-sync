@@ -154,9 +154,23 @@ object SyncClient {
         val it = fields.keys()
         while (it.hasNext()) {
             val k = it.next()
-            if (k != "ts") body.put(k, fields.opt(k))
+            if (k == "state_changed_at") {
+                body.put("state_changed_at", fields.optDouble(k, 0.0))
+            } else if (k != "ts") {
+                body.put(k, fields.opt(k))
+            }
         }
         return request(ctx, "POST", "/api/todos/update", body)
+    }
+
+    /** 同步前上传本机全部待办内容与状态及最后状态变动时间，由服务端按时间合并账本。 */
+    fun pushTodosSync(ctx: Context, todos: List<TodoItem>): Result {
+        val arr = org.json.JSONArray()
+        for (t in todos) arr.put(t.toJson())
+        return request(ctx, "POST", "/api/todos/sync", JSONObject()
+            .put("client_id", AppPrefs.clientId(ctx))
+            .put("base_date", AppPrefs.baseDate(ctx))
+            .put("todos", arr))
     }
 
     /** 上报已查看进度：任一端查看后，另一端据此清除新待办提示。 */

@@ -33,8 +33,10 @@ def is_confirmed() -> bool:
 
 
 def save_base_date(value: str) -> str:
-    """校验并写入 config.json 的 base_date，同时标记已确认。"""
-    value = dt.datetime.strptime(value.strip(), "%Y-%m-%d").strftime("%Y-%m-%d")
+    """校验并写入 config.json 的 base_date，同时标记已确认；空串表示不限基准日。"""
+    value = str(value or "").strip()
+    if value:
+        value = dt.datetime.strptime(value, "%Y-%m-%d").strftime("%Y-%m-%d")
     try:
         cfg = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -50,18 +52,26 @@ def save_base_date(value: str) -> str:
     return value
 
 
-def pick_base_date(force: bool = False) -> str | None:
-    """弹窗选择基准日；返回 YYYY-MM-DD，取消返回 None（强制模式下不返回 None）。"""
+def pick_base_date(force: bool = False, parent=None) -> str | None:
+    """弹窗选择基准日；返回 YYYY-MM-DD，取消返回 None（强制模式下不返回 None）。
+
+    parent 为浮窗根窗口时改用 Toplevel + wait_window，避免在一个 Tk 进程里
+    嵌套第二个 Tk()/mainloop() 导致弹窗被遮挡或无法操作。
+    """
     if not force and is_confirmed():
         return app_config.get_base_date()
 
     default = app_config.get_base_date() or dt.date.today().strftime("%Y-%m-%d")
-    root = tk.Tk()
-    root.withdraw()
-    root.title("选择基准日")
+    root = tk.Toplevel(parent) if parent is not None else tk.Tk()
+    if parent is None:
+        root.withdraw()
+    root.title("设置基准日" if force else "首次运行：选择基准日")
     root.configure(bg=BG)
     root.resizable(False, False)
     root.attributes("-topmost", True)
+    if parent is not None:
+        root.transient(parent)
+        root.grab_set()
     f_main = tkfont.Font(family="Microsoft YaHei UI", size=11)
     f_small = tkfont.Font(family="Microsoft YaHei UI", size=9)
     style = ttk.Style(root)
@@ -73,9 +83,9 @@ def pick_base_date(force: bool = False) -> str | None:
     except tk.TclError:
         pass
 
-    tk.Label(root, text="首次运行：请选择待办基准日", bg=BG, fg=TEXT,
-             font=f_main, anchor="w").pack(fill="x", padx=18, pady=(16, 6))
-    tk.Label(root, text="基准日之前的聊天记录与待办将不与服务端同步（服务端数据保留）。",
+    tk.Label(root, text="设置待办基准日" if force else "首次运行：请选择待办基准日",
+             bg=BG, fg=TEXT, font=f_main, anchor="w").pack(fill="x", padx=18, pady=(16, 6))
+    tk.Label(root, text="当前：%s。基准日之前的记录不同步（服务端数据保留）。" % (default or "不限"),
              bg=BG, fg=MUTED, font=f_small, anchor="w", wraplength=330,
              justify="left").pack(fill="x", padx=18, pady=(0, 12))
 
@@ -85,7 +95,7 @@ def pick_base_date(force: bool = False) -> str | None:
     except ValueError:
         d0 = today
 
-    years = [str(y) for y in range(2026, 2036)]
+    years = [str(y) for y in range(2020, 2037)]
     months = [str(m) for m in range(1, 13)]
     var_y = tk.StringVar(value=str(d0.year))
     var_m = tk.StringVar(value=str(d0.month))
@@ -139,6 +149,14 @@ def pick_base_date(force: bool = False) -> str | None:
 
     result = {"value": None}
 
+    def clear_date():
+        result["value"] = save_base_date("")
+        root.destroy()
+
+    tk.Button(quick, text="全部（不限）", command=clear_date,
+              bg=CARD, fg=ACCENT, font=f_small, relief="flat",
+              padx=8, pady=4).pack(side="left", padx=(0, 6))
+
     def submit():
         try:
             value = "%s-%02d-%02d" % (var_y.get(), int(var_m.get()), int(var_d.get()))
@@ -160,8 +178,11 @@ def pick_base_date(force: bool = False) -> str | None:
     x = (root.winfo_screenwidth() - w) // 2
     y = (root.winfo_screenheight() - h) // 2
     root.geometry(f"{w}x{h}+{x}+{y}")
-    root.deiconify()
-    root.mainloop()
+    if parent is None:
+        root.deiconify()
+        root.mainloop()
+    else:
+        root.wait_window(root)
     return result["value"]
 
 

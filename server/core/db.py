@@ -156,7 +156,8 @@ def _create_schema(conn) -> None:
         deleted INTEGER NOT NULL DEFAULT 0, has_deleted INTEGER NOT NULL DEFAULT 0,
         text TEXT NOT NULL DEFAULT '', due_time TEXT NOT NULL DEFAULT '',
         date TEXT NOT NULL DEFAULT '', ts REAL NOT NULL DEFAULT 0,
-        client_id TEXT NOT NULL DEFAULT '', seq INTEGER NOT NULL DEFAULT 0
+        client_id TEXT NOT NULL DEFAULT '', seq INTEGER NOT NULL DEFAULT 0,
+        state_changed_at REAL NOT NULL DEFAULT 0, deleted_at TEXT NOT NULL DEFAULT ''
     )""")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_ov_ts ON done_overrides(ts)")
     conn.execute("""CREATE TABLE IF NOT EXISTS suppressed_marks (
@@ -171,11 +172,16 @@ def _create_schema(conn) -> None:
     conn.execute("CREATE INDEX IF NOT EXISTS idx_sent_cm ON deepseek_sent(cm)")
     conn.execute("CREATE TABLE IF NOT EXISTS clients (client_id TEXT PRIMARY KEY, last_seen TEXT NOT NULL DEFAULT '', last_sync_seq INTEGER NOT NULL DEFAULT 0)")
     conn.execute("CREATE TABLE IF NOT EXISTS seen_by_base_date (base_date TEXT PRIMARY KEY, seq INTEGER NOT NULL DEFAULT 0)")
-    # 兼容旧库：为 done_overrides 补 seq 列
-    try:
-        conn.execute("ALTER TABLE done_overrides ADD COLUMN seq INTEGER NOT NULL DEFAULT 0")
-    except sqlite3.OperationalError:
-        pass
+    # 兼容旧库：为 done_overrides 补 seq / state_changed_at / deleted_at 列
+    for ddl in (
+        "ALTER TABLE done_overrides ADD COLUMN seq INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE done_overrides ADD COLUMN state_changed_at REAL NOT NULL DEFAULT 0",
+        "ALTER TABLE done_overrides ADD COLUMN deleted_at TEXT NOT NULL DEFAULT ''",
+    ):
+        try:
+            conn.execute(ddl)
+        except sqlite3.OperationalError:
+            pass
 
 
 def init_db() -> None:
@@ -271,7 +277,10 @@ def load_state() -> dict:
         ov = {}
         for r in conn.execute("SELECT * FROM done_overrides"):
             entry = {"date": r["date"], "ts": r["ts"], "seq": r["seq"],
-                     "client_id": r["client_id"]}
+                     "client_id": r["client_id"],
+                     "state_changed_at": r["state_changed_at"]}
+            if r["deleted_at"]:
+                entry["deleted_at"] = r["deleted_at"]
             if r["text"]:
                 entry["text"] = r["text"]
             if r["due_time"]:
@@ -381,15 +390,17 @@ def atomic_write_json(path: Path, data) -> None:
                              [(str(k), str(v)) for k, v in scalars.items()])
             ov = data.get("done_overrides") or {}
             conn.executemany(
-                "INSERT INTO done_overrides(mark,done,has_done,deleted,has_deleted,text,due_time,date,ts,client_id,seq)"
-                " VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                "INSERT INTO done_overrides(mark,done,has_done,deleted,has_deleted,text,due_time,date,ts,client_id,seq,state_changed_at,deleted_at)"
+                " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 [(str(m), 1 if (v or {}).get("done") else 0,
                   1 if "done" in (v or {}) else 0,
                   1 if (v or {}).get("deleted") else 0,
                   1 if "deleted" in (v or {}) else 0,
                   str((v or {}).get("text") or ""), str((v or {}).get("due_time") or ""),
                   str((v or {}).get("date") or ""), _float((v or {}).get("ts")),
-                  str((v or {}).get("client_id") or ""), _int((v or {}).get("seq"))) for m, v in ov.items()])
+                  str((v or {}).get("client_id") or ""), _int((v or {}).get("seq")),
+                  _float((v or {}).get("state_changed_at")),
+                  str((v or {}).get("deleted_at") or "")) for m, v in ov.items()])
             sup = data.get("suppressed_marks") or {}
             conn.executemany(
                 "INSERT INTO suppressed_marks(mark,deleted,text,due_time,content_mark,date,ts)"

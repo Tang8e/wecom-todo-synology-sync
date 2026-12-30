@@ -39,7 +39,7 @@ class WeComAccessibilityService : AccessibilityService() {
         )
         /** 框架自动合成的控件描述，如「更多，按钮」「智能助理，按钮」。 */
         private val UI_CONTROL_DESC = Regex("^.{1,16}[，,]\\s*(按钮|开关|复选框|单选框|编辑框|图像按钮)$")
-        /** 群名带人数后缀，如「一年级数学交流群(14)」。 */
+        /** 群名带人数后缀，如「示例交流群(14)」。 */
         private val GROUP_TITLE = Regex("^.+[（(]\\d+[)）]$")
         /** 聊天消息气泡靠右视为本人发送，跳过； limits 为相对窗口/屏幕的比例。 */
         private const val SELF_BUBBLE_X_RATIO = 0.55f
@@ -50,7 +50,7 @@ class WeComAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         connected = true
-        LocalStore(applicationContext).appendLog("无障碍服务已连接（屏幕文字采集）")
+        AliveMonitor.noteEvent(applicationContext, "无障碍服务已连接（屏幕文字采集）")
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
@@ -87,6 +87,7 @@ class WeComAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         connected = false
+        AliveMonitor.noteEvent(applicationContext, "无障碍服务已断开（可能被系统关闭或强停）")
         pending?.let { handler.removeCallbacks(it) }
         synchronized(this) {
             eventRoot?.recycle()

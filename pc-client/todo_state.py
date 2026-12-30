@@ -12,6 +12,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
@@ -28,6 +29,30 @@ MAX_LEDGER = 50000
 
 def now_str() -> str:
     return dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def epoch_of(value) -> float:
+    """把 epoch 秒/毫秒或 YYYY-MM-DD HH:MM:SS 转成 epoch 秒，失败返回 0。"""
+    if value is None or value == "":
+        return 0.0
+    try:
+        num = float(value)
+        return num / 1000.0 if num > 1e12 else num
+    except (TypeError, ValueError):
+        pass
+    try:
+        return dt.datetime.strptime(str(value).strip()[:19], "%Y-%m-%d %H:%M:%S").timestamp()
+    except ValueError:
+        return 0.0
+
+
+def bump_state_changed_at(item: dict) -> float:
+    """本地状态变动时推进最后状态变动时间（严格递增，避免同秒重复仲裁失败）。"""
+    old = epoch_of(item.get("state_changed_at"))
+    val = max(time.time(), old + 0.001)
+    item["state_changed_at"] = val
+    item["updated_at"] = now_str()
+    return val
 
 
 def read_json(path, default):
@@ -96,6 +121,14 @@ def apply_overrides(items: list, overrides: dict) -> list:
         mark = str(row.get("mark") or row.get("id") or "")
         ov = overrides.get(mark)
         if isinstance(ov, dict):
+            local_at = epoch_of(row.get("state_changed_at"))
+            ov_at = epoch_of(ov.get("state_changed_at"))
+            if ov_at <= 0:
+                ov_at = epoch_of(ov.get("ts"))  # 兼容旧账本
+            if local_at > 0 and ov_at > 0 and ov_at <= local_at:
+                out.append(row)
+                continue
+            row["state_changed_at"] = ov_at or local_at
             was_deleted = bool(row.get("deleted", False))
             if "done" in ov:
                 row["done"] = bool(ov["done"])

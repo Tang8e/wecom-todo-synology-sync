@@ -116,7 +116,9 @@ data class TodoItem(
     val deleted: Boolean = false,
     val deletedAt: String = "",
     val preDeleteDone: Boolean = false,
-    val updatedAt: String = ""
+    val updatedAt: String = "",
+    /** 最后状态变动时间（epoch 秒）；客户端同步前上传，服务端据此按时间合并账本 */
+    val stateChangedAt: Double = 0.0
 ) {
     val localMark: String get() = if (mark.isNotBlank()) mark else id
 
@@ -139,6 +141,7 @@ data class TodoItem(
         .put("deleted_at", deletedAt)
         .put("pre_delete_done", preDeleteDone)
         .put("updated_at", updatedAt)
+        .put("state_changed_at", stateChangedAt)
         .put("origin", origin)
 
     companion object {
@@ -157,7 +160,8 @@ data class TodoItem(
             deleted = o.optBoolean("deleted", false),
             deletedAt = o.optString("deleted_at", ""),
             preDeleteDone = o.optBoolean("pre_delete_done", false),
-            updatedAt = o.optString("updated_at", "")
+            updatedAt = o.optString("updated_at", ""),
+            stateChangedAt = o.optDouble("state_changed_at", 0.0)
         )
 
         /** 三端一致排序：先按待完成时间降序，没有待完成时间的按采集时间降序。 */
